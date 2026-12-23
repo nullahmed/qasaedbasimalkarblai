@@ -62,15 +62,13 @@
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand h1 { font-size: 1.2rem; font-weight: 800; }
-    .actions { display: flex; gap: 8px; }
     .btn {
       border: 1px solid var(--border); background: var(--panel); color: var(--sand);
-      padding: 7px 12px; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: .8rem; cursor: pointer;
+      padding: 7px 14px; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: .8rem; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       transition: transform .15s, border-color .2s, background .2s, color .2s;
     }
     .btn:active { transform: scale(.94); }
-    .btn.gold { background: linear-gradient(135deg, var(--gold), #b48d49); color: #161009; border: none; }
 
     .view {
       flex: 1; overflow-y: auto; padding: 6px 16px 150px;
@@ -105,14 +103,66 @@
     .row.playing { background: rgba(214,178,114,.14); border-color: rgba(214,178,114,.35); }
     .row img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--panel-2); }
     .row-info { flex: 1; min-width: 0; }
+    .row-title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .row-title { font-size: .92rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .row-sub { font-size: .78rem; color: var(--muted); }
+    .row-sub { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+    .heard-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: .68rem; font-weight: 700;
+      color: #b7e4c7; background: rgba(47, 107, 79, 0.34);
+      border: 1px solid rgba(136, 212, 171, 0.32);
+      flex-shrink: 0;
+    }
+
+    /* 3-Shelf Library Grid */
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .shelf-card {
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(27,21,15,.92));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+      min-width: 0;
+      transition: transform .15s, border-color .2s, background .2s;
+    }
+    .shelf-card:active { transform: scale(.96); }
+    .shelf-card.playing {
+      border-color: var(--gold);
+      background: rgba(214,178,114,.16);
+      box-shadow: 0 0 0 1px rgba(214,178,114,.35) inset;
+    }
+    .shelf-cover-wrap { position: relative; width: 100%; aspect-ratio: 1/1; border-radius: 12px; overflow: hidden; background: var(--panel-2); }
+    .shelf-cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shelf-fav {
+      position: absolute; top: 5px; left: 5px;
+      width: 26px; height: 26px; border-radius: 50%;
+      border: none; background: rgba(17,13,9,.72); color: var(--muted);
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .shelf-fav.fav { color: var(--danger); }
+    .shelf-title { font-size: .8rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .shelf-artist { font-size: .68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     .icon-btn {
       background: none; border: none; color: var(--muted);
       display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer; padding: 6px; border-radius: 10px;
     }
     .icon-btn.fav { color: var(--danger); }
+
+    .empty-state {
+      text-align: center; padding: 28px 14px; color: var(--muted);
+      background: rgba(255,255,255,.02); border: 1px dashed var(--border); border-radius: 18px;
+      font-size: .88rem;
+    }
 
     /* Mini Player + Nav */
     .dock {
@@ -185,23 +235,6 @@
       background: var(--gold); color: #161009; display: grid; place-items: center; cursor: pointer;
       box-shadow: 0 10px 28px rgba(214,178,114,.28);
     }
-
-    /* Modal */
-    .modal {
-      position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.7);
-      display: none; align-items: flex-end; justify-content: center; padding: 14px;
-    }
-    .modal.open { display: flex; }
-    .modal-card {
-      width: 100%; max-width: 480px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .modal-card input {
-      width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--sand); font-family: inherit;
-    }
-    .modal-row { display: flex; gap: 8px; margin-top: 6px; }
-    .modal-row button { flex: 1; padding: 11px; border-radius: 12px; border: none; font-family: inherit; font-weight: 700; cursor: pointer; }
     .status-note { margin-top: 10px; font-size: .78rem; color: var(--gold); text-align: center; min-height: 1.2em; }
   </style>
 </head>
@@ -224,13 +257,7 @@
       <div class="brand">
         <h1 data-i18n="app">سعفة</h1>
       </div>
-      <div class="actions">
-        <button class="btn" id="lang-btn" type="button">EN</button>
-        <button class="btn gold" id="open-add" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          <span data-i18n="add">إضافة</span>
-        </button>
-      </div>
+      <button class="btn" id="lang-btn" type="button">EN</button>
     </header>
 
     <!-- Home -->
@@ -239,7 +266,7 @@
         <img class="hero-cover" id="hero-cover" src="https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg" alt="" />
         <div class="hero-meta">
           <h2 data-i18n="featured">مختارات سعفة</h2>
-          <p data-i18n="featuredSub">قائمة تشغيل سريعة قابلة للتخصيص</p>
+          <p data-i18n="featuredSub">مكتبة صوتية ثابتة من اختيارك</p>
         </div>
       </div>
       <div class="section-title" data-i18n="allTracks">كل المقاطع</div>
@@ -252,10 +279,10 @@
       <div class="list" id="search-list"></div>
     </main>
 
-    <!-- Library -->
+    <!-- Library (3-Shelf Grid) -->
     <main class="view" id="view-library">
-      <div class="section-title" data-i18n="favorites">المفضلة</div>
-      <div class="list" id="fav-list"></div>
+      <div class="section-title" data-i18n="libraryTracks">قصائد المكتبة</div>
+      <div class="shelf-grid" id="lib-list"></div>
     </main>
 
     <!-- Bottom Dock -->
@@ -323,74 +350,127 @@
     </div>
   </div>
 
-  <!-- Add Modal -->
-  <div class="modal" id="modal">
-    <div class="modal-card">
-      <h3 style="color:var(--gold)" data-i18n="addTitle">إضافة مقطع صوتي مباشر</h3>
-      <input id="m-url" type="text" placeholder="رابط صوتي مباشر (.m4a / .mp3)" />
-      <input id="m-title" type="text" placeholder="اسم المقطع" />
-      <input id="m-artist" type="text" placeholder="الرادود / الفنان" />
-      <div class="modal-row">
-        <button class="btn" id="m-cancel" type="button" data-i18n="cancel">إلغاء</button>
-        <button class="btn gold" id="m-save" type="button" data-i18n="save">حفظ</button>
-      </div>
-    </div>
-  </div>
-
   <audio id="audio" preload="metadata" playsinline></audio>
 
   <script>
     const SVG_PLAY = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
     const SVG_PAUSE = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
     const SVG_HEART = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+    const SVG_HEART_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+    const SVG_CHECK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const DEFAULT_COVER = "https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg";
 
     const DICT = {
       ar: {
-        app: "سعفة", add: "إضافة", featured: "مختارات سعفة", featuredSub: "قائمة تشغيل سريعة قابلة للتخصيص",
-        allTracks: "كل المقاطع", favorites: "المفضلة", navHome: "الرئيسية", navSearch: "البحث", navLib: "مكتبتي",
-        nowPlaying: "يُشغّل الآن", addTitle: "إضافة مقطع صوتي مباشر", cancel: "إلغاء", save: "حفظ",
-        searchPh: "ابحث عن قصيدة أو رادود...", langBtn: "EN",
-        loadErr: "تعذّر تشغيل الملف؛ تأكد أن qaroura.m4a مرفوع في المستودع وأن الفرع main عام (Public)."
+        app: "سعفة", featured: "مختارات سعفة", featuredSub: "مكتبة صوتية ثابتة من اختيارك",
+        allTracks: "كل المقاطع", libraryTracks: "قصائد المكتبة", navHome: "الرئيسية", navSearch: "البحث", navLib: "مكتبتي",
+        nowPlaying: "يُشغّل الآن", searchPh: "ابحث عن قصيدة أو رادود...", langBtn: "EN",
+        heardBefore: "تم الاستماع من قبل",
+        emptySearch: "لا توجد نتائج مطابقة.", emptyLib: "لا توجد قصائد مضافة في المكتبة بعد.",
+        loadErr: "تعذّر تشغيل الملف؛ تأكد من رفع الملف الصوتي في المستودع وأن الفرع main عام (Public)."
       },
       en: {
-        app: "Sa'afa", add: "Add", featured: "Sa'afa Picks", featuredSub: "Customizable desert-styled playlist",
-        allTracks: "All Tracks", favorites: "Favorites", navHome: "Home", navSearch: "Search", navLib: "Library",
-        nowPlaying: "Now Playing", addTitle: "Add Direct Audio Track", cancel: "Cancel", save: "Save",
-        searchPh: "Search track or artist...", langBtn: "عربي",
-        loadErr: "Could not play audio; verify qaroura.m4a is in the public main branch."
+        app: "Sa'afa", featured: "Sa'afa Picks", featuredSub: "Curated fixed audio library",
+        allTracks: "All Tracks", libraryTracks: "Library Tracks", navHome: "Home", navSearch: "Search", navLib: "Library",
+        nowPlaying: "Now Playing", searchPh: "Search track or artist...", langBtn: "عربي",
+        heardBefore: "Listened before",
+        emptySearch: "No matching tracks found.", emptyLib: "No tracks in library yet.",
+        loadErr: "Could not play audio; verify the audio file is in the public main branch."
       }
     };
 
-    const DEFAULT_TRACKS = [
+    // القائمة الثابتة — تظهر تلقائياً في الرئيسية والمكتبة (3 رفوف)
+    const TRACKS = [
       {
         id: "qaroura",
         title: "قارورة",
         artist: "الرادود باسم الكربلائي",
-        cover: "https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg",
+        cover: DEFAULT_COVER,
         sources: [
           "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/qaroura.m4a",
           "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/qaroura.m4a"
         ],
-        fav: true
+        defaultFav: true
+      },
+      {
+        id: "khattar-ijani",
+        title: "خطار إجاني",
+        artist: "الرادود باسم الكربلائي",
+        cover: DEFAULT_COVER,
+        sources: [
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/khattar-ijani.m4a",
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/khattar-ijani.m4a"
+        ],
+        defaultFav: false
       }
     ];
 
     let lang = localStorage.getItem("saafa_lang") || "ar";
-    let tracks = JSON.parse(localStorage.getItem("saafa_tracks_v3")) || DEFAULT_TRACKS;
+    let favIds = JSON.parse(localStorage.getItem("saafa_favs") || "null");
+    if (!Array.isArray(favIds)) {
+      favIds = TRACKS.filter(t => t.defaultFav).map(t => t.id);
+    }
+
+    let heardIds = JSON.parse(localStorage.getItem("saafa_heard") || "[]");
+    if (!Array.isArray(heardIds)) heardIds = [];
+
     let index = 0;
     let sourceIdx = 0;
     let lastError = "";
     let shuffleMode = localStorage.getItem("saafa_shuffle") === "1";
-    // repeatMode: 0 = off, 1 = all, 2 = one
     let repeatMode = Number(localStorage.getItem("saafa_repeat") || "0");
     const audio = document.getElementById("audio");
+
+    function isFav(id) { return favIds.includes(id); }
+    function isHeard(id) { return heardIds.includes(id); }
+
+    function toggleFav(id) {
+      if (isFav(id)) favIds = favIds.filter(x => x !== id);
+      else favIds.push(id);
+      localStorage.setItem("saafa_favs", JSON.stringify(favIds));
+    }
+
+    function markHeard(id) {
+      if (!id || isHeard(id)) return;
+      heardIds.push(id);
+      localStorage.setItem("saafa_heard", JSON.stringify(heardIds));
+    }
 
     function fmt(s) {
       if (!s || Number.isNaN(s)) return "00:00";
       return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}`;
     }
 
-    function save() { localStorage.setItem("saafa_tracks_v3", JSON.stringify(tracks)); }
+    function updateMediaSession(track) {
+      if (!("mediaSession" in navigator) || !track) return;
+      const artworkSrc = track.cover || DEFAULT_COVER;
+      const ext = artworkSrc.split("?")[0].split(".").pop().toLowerCase();
+      const mimeType = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title || "سعفة",
+          artist: track.artist || "Sa'afa",
+          album: "سعفة | Sa'afa",
+          artwork: [
+            { src: artworkSrc, sizes: "512x512", type: mimeType },
+            { src: artworkSrc, sizes: "256x256", type: mimeType },
+            { src: artworkSrc, sizes: "96x96", type: mimeType }
+          ]
+        });
+        navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
+
+        navigator.mediaSession.setActionHandler("play", () => togglePlay());
+        navigator.mediaSession.setActionHandler("pause", () => togglePlay());
+        navigator.mediaSession.setActionHandler("previoustrack", () => playTrack(getNextIndex(-1), true));
+        navigator.mediaSession.setActionHandler("nexttrack", () => playTrack(getNextIndex(1), true));
+        navigator.mediaSession.setActionHandler("seekto", (details) => {
+          if (typeof details.seekTime === "number" && audio.duration) {
+            audio.currentTime = details.seekTime;
+          }
+        });
+      } catch (e) {}
+    }
 
     function applyLang() {
       const d = DICT[lang];
@@ -404,27 +484,42 @@
       localStorage.setItem("saafa_lang", lang);
     }
 
-    function renderList(el, arr) {
+    function renderList(el, arr, emptyText, showHeardBadge = false) {
+      const d = DICT[lang];
       el.innerHTML = "";
+      if (!arr.length) {
+        const div = document.createElement("div");
+        div.className = "empty-state";
+        div.textContent = emptyText;
+        el.appendChild(div);
+        return;
+      }
       arr.forEach(t => {
-        const realIdx = tracks.indexOf(t);
+        const realIdx = TRACKS.indexOf(t);
+        const fav = isFav(t.id);
+        const heardBadge = showHeardBadge && isHeard(t.id)
+          ? `<span class="heard-badge">${SVG_CHECK}<span>${d.heardBefore}</span></span>`
+          : "";
         const row = document.createElement("div");
         row.className = "row" + (realIdx === index ? " playing" : "");
         row.innerHTML = `
-          <img src="${t.cover}" alt="" />
+          <img src="${t.cover || DEFAULT_COVER}" alt="" />
           <div class="row-info">
-            <div class="row-title">${t.title}</div>
+            <div class="row-title-wrap">
+              <span class="row-title">${t.title}</span>
+              ${heardBadge}
+            </div>
             <div class="row-sub">${t.artist}</div>
           </div>
-          <button class="icon-btn ${t.fav ? "fav" : ""}" data-fav="${realIdx}" type="button">${SVG_HEART}</button>
+          <button class="icon-btn ${fav ? "fav" : ""}" data-fav="${t.id}" type="button">${SVG_HEART}</button>
         `;
         row.onclick = (e) => {
           const favBtn = e.target.closest("[data-fav]");
           if (favBtn) {
             e.stopPropagation();
-            const i = Number(favBtn.dataset.fav);
-            tracks[i].fav = !tracks[i].fav;
-            save(); renderAll(); syncPlayerUI();
+            toggleFav(favBtn.dataset.fav);
+            renderAll();
+            syncPlayerUI();
             return;
           }
           playTrack(realIdx, true);
@@ -433,13 +528,55 @@
       });
     }
 
+    function renderLibraryGrid(el, arr, emptyText) {
+      el.innerHTML = "";
+      if (!arr.length) {
+        const div = document.createElement("div");
+        div.className = "empty-state";
+        div.style.gridColumn = "1 / -1";
+        div.textContent = emptyText;
+        el.appendChild(div);
+        return;
+      }
+      arr.forEach(t => {
+        const realIdx = TRACKS.indexOf(t);
+        const fav = isFav(t.id);
+        const card = document.createElement("div");
+        card.className = "shelf-card" + (realIdx === index ? " playing" : "");
+        card.innerHTML = `
+          <div class="shelf-cover-wrap">
+            <img src="${t.cover || DEFAULT_COVER}" alt="" />
+            <button class="shelf-fav ${fav ? "fav" : ""}" data-fav="${t.id}" type="button" aria-label="Favorite">${SVG_HEART_SM}</button>
+          </div>
+          <div class="shelf-title">${t.title}</div>
+          <div class="shelf-artist">${t.artist}</div>
+        `;
+        card.onclick = (e) => {
+          const favBtn = e.target.closest("[data-fav]");
+          if (favBtn) {
+            e.stopPropagation();
+            toggleFav(favBtn.dataset.fav);
+            renderAll();
+            syncPlayerUI();
+            return;
+          }
+          playTrack(realIdx, true);
+        };
+        el.appendChild(card);
+      });
+    }
+
     function renderAll() {
+      const d = DICT[lang];
       const q = document.getElementById("search-input").value.trim().toLowerCase();
-      renderList(document.getElementById("home-list"), tracks);
-      renderList(document.getElementById("search-list"), tracks.filter(t =>
-        t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
-      ));
-      renderList(document.getElementById("fav-list"), tracks.filter(t => t.fav));
+      renderList(document.getElementById("home-list"), TRACKS, d.emptySearch, true);
+      renderList(
+        document.getElementById("search-list"),
+        TRACKS.filter(t => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)),
+        d.emptySearch,
+        true
+      );
+      renderLibraryGrid(document.getElementById("lib-list"), TRACKS, d.emptyLib);
     }
 
     function syncModesUI() {
@@ -451,40 +588,45 @@
     }
 
     function syncPlayerUI() {
-      const t = tracks[index];
+      const t = TRACKS[index];
       if (!t) return;
-      ["hero-cover","mini-cover","sheet-cover"].forEach(id => document.getElementById(id).src = t.cover);
+      const cov = t.cover || DEFAULT_COVER;
+      ["hero-cover","mini-cover","sheet-cover"].forEach(id => document.getElementById(id).src = cov);
       document.getElementById("mini-title").textContent = t.title;
       document.getElementById("mini-artist").textContent = t.artist;
       document.getElementById("sheet-title").textContent = t.title;
       document.getElementById("sheet-artist").textContent = t.artist;
-      document.getElementById("sheet-fav").style.color = t.fav ? "var(--danger)" : "var(--sand)";
+      document.getElementById("sheet-fav").style.color = isFav(t.id) ? "var(--danger)" : "var(--sand)";
       document.getElementById("status-note").textContent = lastError;
       const playing = !audio.paused;
       document.getElementById("mini-play").innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
       document.getElementById("sheet-play").innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
       syncModesUI();
+      updateMediaSession(t);
     }
 
     function getNextIndex(step = 1) {
-      if (tracks.length <= 1) return 0;
+      if (TRACKS.length <= 1) return 0;
       if (shuffleMode) {
-        let rnd = Math.floor(Math.random() * tracks.length);
-        if (rnd === index) rnd = (index + 1) % tracks.length;
+        let rnd = Math.floor(Math.random() * TRACKS.length);
+        if (rnd === index) rnd = (index + 1) % TRACKS.length;
         return rnd;
       }
-      return (index + step + tracks.length) % tracks.length;
+      return (index + step + TRACKS.length) % TRACKS.length;
     }
 
     function playTrack(i, auto = true) {
       index = i;
       sourceIdx = 0;
       lastError = "";
-      const t = tracks[index];
+      const t = TRACKS[index];
       const list = t.sources || (t.src ? [t.src] : []);
       if (list.length) {
         audio.src = list[0];
-        if (auto) audio.play().catch(() => {});
+        if (auto) {
+          markHeard(t.id);
+          audio.play().catch(() => {});
+        }
       }
       renderAll();
       syncPlayerUI();
@@ -495,15 +637,28 @@
         playTrack(index, true);
         return;
       }
-      if (audio.paused) audio.play().catch(() => {});
-      else audio.pause();
+      if (audio.paused) {
+        const t = TRACKS[index];
+        if (t) markHeard(t.id);
+        renderAll();
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
     }
 
     audio.addEventListener("canplay", () => { lastError = ""; syncPlayerUI(); });
-    audio.addEventListener("play", syncPlayerUI);
+    audio.addEventListener("play", () => {
+      const t = TRACKS[index];
+      if (t) {
+        markHeard(t.id);
+        renderAll();
+      }
+      syncPlayerUI();
+    });
     audio.addEventListener("pause", syncPlayerUI);
     audio.addEventListener("error", () => {
-      const t = tracks[index];
+      const t = TRACKS[index];
       const list = t?.sources || (t?.src ? [t.src] : []);
       if (sourceIdx + 1 < list.length) {
         sourceIdx += 1;
@@ -520,7 +675,7 @@
         audio.play().catch(() => {});
         return;
       }
-      if (!shuffleMode && repeatMode === 0 && index === tracks.length - 1) {
+      if (!shuffleMode && repeatMode === 0 && index === TRACKS.length - 1) {
         syncPlayerUI();
         return;
       }
@@ -533,6 +688,15 @@
       document.getElementById("sheet-slider").value = pct;
       document.getElementById("t-cur").textContent = fmt(audio.currentTime);
       document.getElementById("t-dur").textContent = fmt(audio.duration);
+      if ("mediaSession" in navigator && navigator.mediaSession.setPositionState) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: audio.duration,
+            playbackRate: audio.playbackRate || 1,
+            position: audio.currentTime
+          });
+        } catch (e) {}
+      }
     });
 
     document.getElementById("sheet-slider").addEventListener("input", e => {
@@ -554,7 +718,7 @@
     document.getElementById("sheet-play").onclick = togglePlay;
     document.getElementById("prev-btn").onclick = () => playTrack(getNextIndex(-1), true);
     document.getElementById("next-btn").onclick = () => playTrack(getNextIndex(1), true);
-    document.getElementById("sheet-fav").onclick = () => { tracks[index].fav = !tracks[index].fav; save(); renderAll(); syncPlayerUI(); };
+    document.getElementById("sheet-fav").onclick = () => { toggleFav(TRACKS[index].id); renderAll(); syncPlayerUI(); };
 
     document.getElementById("open-sheet").onclick = () => { syncPlayerUI(); document.getElementById("sheet").classList.add("open"); };
     document.getElementById("close-sheet").onclick = () => document.getElementById("sheet").classList.remove("open");
@@ -569,28 +733,7 @@
     });
 
     document.getElementById("search-input").addEventListener("input", renderAll);
-    document.getElementById("lang-btn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); syncPlayerUI(); };
-
-    const modal = document.getElementById("modal");
-    document.getElementById("open-add").onclick = () => modal.classList.add("open");
-    document.getElementById("m-cancel").onclick = () => modal.classList.remove("open");
-    document.getElementById("m-save").onclick = () => {
-      const url = document.getElementById("m-url").value.trim();
-      if (!url) return;
-      tracks.push({
-        id: String(Date.now()),
-        title: document.getElementById("m-title").value.trim() || (lang === "ar" ? "مقطع جديد" : "New Track"),
-        artist: document.getElementById("m-artist").value.trim() || (lang === "ar" ? "غير محدد" : "Unknown"),
-        cover: "https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg",
-        sources: [url],
-        fav: false
-      });
-      save(); renderAll();
-      document.getElementById("m-url").value = "";
-      document.getElementById("m-title").value = "";
-      document.getElementById("m-artist").value = "";
-      modal.classList.remove("open");
-    };
+    document.getElementById("lang-btn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); renderAll(); syncPlayerUI(); };
 
     applyLang();
     renderAll();
