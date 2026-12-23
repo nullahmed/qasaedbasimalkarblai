@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سعفة | Sa'afa</title>
+  <meta name="theme-color" content="#110d09" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #110d09;
+      --panel: #1b150f;
+      --panel-2: #241c14;
+      --gold: #d6b272;
+      --sand: #f3e6cb;
+      --muted: #a6957c;
+      --oasis: #2f6b4f;
+      --border: rgba(214, 178, 114, 0.16);
+      --danger: #df6d5d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      background:
+        radial-gradient(circle at 85% 5%, rgba(214, 178, 114, 0.16), transparent 40%),
+        radial-gradient(circle at 10% 90%, rgba(47, 107, 79, 0.22), transparent 45%),
+        var(--bg);
+      color: var(--sand);
+      font-family: 'Cairo', 'Outfit', sans-serif;
+      overflow: hidden;
+    }
+    body[dir="ltr"] { font-family: 'Outfit', 'Cairo', sans-serif; }
+
+    /* Splash */
+    #splash {
+      position: fixed; inset: 0; z-index: 999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, #19130d, #0c0906);
+      transition: opacity .5s ease, visibility .5s ease;
+    }
+    #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-mark {
+      width: 96px; height: 96px; border-radius: 28px;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, rgba(214,178,114,.2), rgba(47,107,79,.28));
+      border: 1px solid rgba(214,178,114,.38);
+      box-shadow: 0 18px 45px rgba(0,0,0,.5);
+    }
+    .splash-name { margin-top: 18px; font-size: 2.1rem; font-weight: 800; color: var(--gold); }
+    .splash-tag { margin-top: 4px; font-size: .9rem; color: var(--muted); }
+
+    /* Layout */
+    .shell {
+      max-width: 520px; margin: 0 auto; height: 100%;
+      display: flex; flex-direction: column; position: relative;
+    }
+    .topbar {
+      padding: 14px 16px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.2rem; font-weight: 800; }
+    .actions { display: flex; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--panel); color: var(--sand);
+      padding: 7px 12px; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: .8rem; cursor: pointer;
+    }
+    .btn.gold { background: linear-gradient(135deg, var(--gold), #b48d49); color: #161009; border: none; }
+
+    .view {
+      flex: 1; overflow-y: auto; padding: 6px 16px 150px;
+      display: none; flex-direction: column; gap: 14px;
+    }
+    .view.active { display: flex; }
+
+    .hero-card {
+      background: linear-gradient(145deg, rgba(214,178,114,.18), rgba(47,107,79,.24));
+      border: 1px solid var(--border); border-radius: 22px; padding: 16px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .hero-cover {
+      width: 74px; height: 74px; border-radius: 16px; object-fit: cover;
+      background: var(--panel-2); border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .hero-meta h2 { font-size: 1.15rem; font-weight: 800; }
+    .hero-meta p { font-size: .84rem; color: var(--muted); margin-top: 2px; }
+
+    .search-box {
+      width: 100%; padding: 12px 14px; border-radius: 16px;
+      border: 1px solid var(--border); background: var(--panel);
+      color: var(--sand); font-family: inherit; font-size: .92rem; outline: none;
+    }
+
+    .section-title { font-size: .95rem; font-weight: 800; color: var(--gold); }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .row {
+      display: flex; align-items: center; gap: 12px; padding: 10px;
+      border-radius: 16px; background: rgba(255,255,255,.03); border: 1px solid transparent; cursor: pointer;
+    }
+    .row.playing { background: rgba(214,178,114,.14); border-color: rgba(214,178,114,.35); }
+    .row img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--panel-2); }
+    .row-info { flex: 1; min-width: 0; }
+    .row-title { font-size: .92rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-sub { font-size: .78rem; color: var(--muted); }
+    .icon-btn { background: none; border: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 6px; }
+    .icon-btn.fav { color: var(--danger); }
+
+    /* Mini Player + Nav */
+    .dock {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
+      width: 100%; max-width: 520px; z-index: 50;
+      background: rgba(17,13,9,.94); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+    }
+    .mini-player {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer;
+    }
+    .mini-player img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+    .mini-info { flex: 1; min-width: 0; }
+    .mini-title { font-size: .88rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-artist { font-size: .74rem; color: var(--muted); }
+    .play-circle {
+      width: 40px; height: 40px; border-radius: 50%; border: none;
+      background: var(--gold); color: #161009; font-weight: 800; cursor: pointer;
+    }
+    .mini-progress { height: 3px; background: rgba(255,255,255,.1); width: 100%; }
+    .mini-progress > span { display: block; height: 100%; width: 0%; background: var(--gold); }
+
+    .nav {
+      display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 6px 12px;
+    }
+    .nav button {
+      background: none; border: none; color: var(--muted);
+      font-family: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; padding: 4px;
+    }
+    .nav button.active { color: var(--gold); }
+
+    /* Full Player Sheet */
+    .sheet {
+      position: fixed; inset: 0; z-index: 120;
+      background: linear-gradient(180deg, #241b12, #0d0a07);
+      padding: 20px; display: none; flex-direction: column; justify-content: space-between;
+      max-width: 520px; margin: 0 auto;
+    }
+    .sheet.open { display: flex; }
+    .sheet-cover {
+      width: 100%; max-width: 300px; aspect-ratio: 1/1; margin: 0 auto;
+      border-radius: 26px; object-fit: cover; border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0,0,0,.6);
+    }
+    .slider { width: 100%; accent-color: var(--gold); }
+    .time-flex { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin-top: 4px; }
+    .sheet-controls { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 14px; }
+    .big-play {
+      width: 66px; height: 66px; border-radius: 50%; border: none;
+      background: var(--gold); color: #161009; font-size: 1.4rem; font-weight: 800; cursor: pointer;
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.7);
+      display: none; align-items: flex-end; justify-content: center; padding: 14px;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 480px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-card input {
+      width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--sand); font-family: inherit;
+    }
+    .modal-row { display: flex; gap: 8px; margin-top: 6px; }
+    .modal-row button { flex: 1; padding: 11px; border-radius: 12px; border: none; font-family: inherit; font-weight: 700; cursor: pointer; }
+    .status-note { margin-top: 10px; font-size: .78rem; color: var(--gold); text-align: center; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <div class="splash-mark">
+      <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+        <path d="M32 54V22" stroke="#D6B272" stroke-width="4" stroke-linecap="round"/>
+        <path d="M32 24C24 14 14 12 8 15C14 21 22 25 32 24Z" fill="#2F6B4F"/>
+        <path d="M32 24C40 14 50 12 56 15C50 21 42 25 32 24Z" fill="#D6B272"/>
+        <path d="M32 20C28 11 29 7 32 6C35 7 36 11 32 20Z" fill="#F3E6CB"/>
+      </svg>
+    </div>
+    <div class="splash-name" id="splash-name">سعفة</div>
+    <div class="splash-tag" id="splash-tag">صوتك الصحراوي على طريقة سبوتيفاي</div>
+  </div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1 data-i18n="app">سعفة</h1>
+      </div>
+      <div class="actions">
+        <button class="btn" id="lang-btn" type="button">EN</button>
+        <button class="btn gold" id="open-add" type="button" data-i18n="add">+ إضافة</button>
+      </div>
+    </header>
+
+    <!-- Home -->
+    <main class="view active" id="view-home">
+      <div class="hero-card">
+        <img class="hero-cover" id="hero-cover" src="https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg" alt="" />
+        <div class="hero-meta">
+          <h2 data-i18n="featured">مختارات سعفة</h2>
+          <p data-i18n="featuredSub">قائمة تشغيل سريعة قابلة للتخصيص</p>
+        </div>
+      </div>
+      <div class="section-title" data-i18n="allTracks">كل المقاطع</div>
+      <div class="list" id="home-list"></div>
+    </main>
+
+    <!-- Search -->
+    <main class="view" id="view-search">
+      <input class="search-box" id="search-input" type="text" placeholder="ابحث عن قصيدة أو رادود..." />
+      <div class="list" id="search-list"></div>
+    </main>
+
+    <!-- Library -->
+    <main class="view" id="view-library">
+      <div class="section-title" data-i18n="favorites">المفضلة</div>
+      <div class="list" id="fav-list"></div>
+    </main>
+
+    <!-- Bottom Dock -->
+    <div class="dock">
+      <div class="mini-player" id="open-sheet">
+        <img id="mini-cover" src="https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg" alt="" />
+        <div class="mini-info">
+          <div class="mini-title" id="mini-title">قارورة</div>
+          <div class="mini-artist" id="mini-artist">الرادود باسم الكربلائي</div>
+        </div>
+        <button class="play-circle" id="mini-play" type="button">▶</button>
+      </div>
+      <div class="mini-progress"><span id="mini-bar"></span></div>
+      <nav class="nav">
+        <button class="active" data-view="view-home" data-i18n="navHome">الرئيسية</button>
+        <button data-view="view-search" data-i18n="navSearch">البحث</button>
+        <button data-view="view-library" data-i18n="navLib">مكتبتي</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Full Player Sheet -->
+  <div class="sheet" id="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <button class="btn" id="close-sheet" type="button">⌄</button>
+      <span style="font-size:.85rem;color:var(--muted)" data-i18n="nowPlaying">يُشغّل الآن</span>
+      <button class="btn" id="sheet-fav" type="button">♥</button>
+    </div>
+    <img class="sheet-cover" id="sheet-cover" src="https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg" alt="" />
+    <div>
+      <h2 id="sheet-title" style="font-size:1.35rem;font-weight:800;">قارورة</h2>
+      <p id="sheet-artist" style="color:var(--muted);margin-bottom:12px;">الرادود باسم الكربلائي</p>
+      <input class="slider" id="sheet-slider" type="range" min="0" max="100" value="0" />
+      <div class="time-flex"><span id="t-cur">00:00</span><span id="t-dur">00:00</span></div>
+      <div class="sheet-controls">
+        <button class="btn" id="prev-btn" type="button">⏮</button>
+        <button class="big-play" id="sheet-play" type="button">▶</button>
+        <button class="btn" id="next-btn" type="button">⏭</button>
+      </div>
+      <div id="status-note" class="status-note"></div>
+    </div>
+  </div>
+
+  <!-- Add Modal -->
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <h3 style="color:var(--gold)" data-i18n="addTitle">إضافة مقطع صوتي مباشر</h3>
+      <input id="m-url" type="text" placeholder="رابط صوتي مباشر (.m4a / .mp3)" />
+      <input id="m-title" type="text" placeholder="اسم المقطع" />
+      <input id="m-artist" type="text" placeholder="الرادود / الفنان" />
+      <div class="modal-row">
+        <button class="btn" id="m-cancel" type="button" data-i18n="cancel">إلغاء</button>
+        <button class="btn gold" id="m-save" type="button" data-i18n="save">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audio" preload="metadata" playsinline></audio>
+
+  <script>
+    const DICT = {
+      ar: {
+        app: "سعفة", add: "+ إضافة", featured: "مختارات سعفة", featuredSub: "قائمة تشغيل سريعة قابلة للتخصيص",
+        allTracks: "كل المقاطع", favorites: "المفضلة", navHome: "الرئيسية", navSearch: "البحث", navLib: "مكتبتي",
+        nowPlaying: "يُشغّل الآن", addTitle: "إضافة مقطع صوتي مباشر", cancel: "إلغاء", save: "حفظ",
+        searchPh: "ابحث عن قصيدة أو رادود...", langBtn: "EN",
+        loadErr: "تعذّر تشغيل الملف؛ تأكد أن qaroura.m4a مرفوع في المستودع وأن الفرع main عام (Public)."
+      },
+      en: {
+        app: "Sa'afa", add: "+ Add", featured: "Sa'afa Picks", featuredSub: "Customizable desert-styled playlist",
+        allTracks: "All Tracks", favorites: "Favorites", navHome: "Home", navSearch: "Search", navLib: "Library",
+        nowPlaying: "Now Playing", addTitle: "Add Direct Audio Track", cancel: "Cancel", save: "Save",
+        searchPh: "Search track or artist...", langBtn: "عربي",
+        loadErr: "Could not play audio; verify qaroura.m4a is in the public main branch."
+      }
+    };
+
+    const DEFAULT_TRACKS = [
+      {
+        id: "qaroura",
+        title: "قارورة",
+        artist: "الرادود باسم الكربلائي",
+        cover: "https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg",
+        sources: [
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/qaroura.m4a",
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/qaroura.m4a"
+        ],
+        fav: true
+      }
+    ];
+
+    let lang = localStorage.getItem("saafa_lang") || "ar";
+    let tracks = JSON.parse(localStorage.getItem("saafa_tracks_v3")) || DEFAULT_TRACKS;
+    let index = 0;
+    let sourceIdx = 0;
+    let lastError = "";
+    const audio = document.getElementById("audio");
+
+    function fmt(s) {
+      if (!s || Number.isNaN(s)) return "00:00";
+      return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    }
+
+    function save() { localStorage.setItem("saafa_tracks_v3", JSON.stringify(tracks)); }
+
+    function applyLang() {
+      const d = DICT[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.body.dir = lang === "ar" ? "rtl" : "ltr";
+      document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = d[el.dataset.i18n]);
+      document.getElementById("lang-btn").textContent = d.langBtn;
+      document.getElementById("search-input").placeholder = d.searchPh;
+      document.getElementById("splash-name").textContent = d.app;
+      localStorage.setItem("saafa_lang", lang);
+    }
+
+    function renderList(el, arr) {
+      el.innerHTML = "";
+      arr.forEach(t => {
+        const realIdx = tracks.indexOf(t);
+        const row = document.createElement("div");
+        row.className = "row" + (realIdx === index ? " playing" : "");
+        row.innerHTML = `
+          <img src="${t.cover}" alt="" />
+          <div class="row-info">
+            <div class="row-title">${t.title}</div>
+            <div class="row-sub">${t.artist}</div>
+          </div>
+          <button class="icon-btn ${t.fav ? "fav" : ""}" data-fav="${realIdx}" type="button">♥</button>
+        `;
+        row.onclick = (e) => {
+          if (e.target.dataset.fav !== undefined) {
+            e.stopPropagation();
+            const i = Number(e.target.dataset.fav);
+            tracks[i].fav = !tracks[i].fav;
+            save(); renderAll(); syncPlayerUI();
+            return;
+          }
+          playTrack(realIdx, true);
+        };
+        el.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      renderList(document.getElementById("home-list"), tracks);
+      renderList(document.getElementById("search-list"), tracks.filter(t =>
+        t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
+      ));
+      renderList(document.getElementById("fav-list"), tracks.filter(t => t.fav));
+    }
+
+    function syncPlayerUI() {
+      const t = tracks[index];
+      if (!t) return;
+      ["hero-cover","mini-cover","sheet-cover"].forEach(id => document.getElementById(id).src = t.cover);
+      document.getElementById("mini-title").textContent = t.title;
+      document.getElementById("mini-artist").textContent = t.artist;
+      document.getElementById("sheet-title").textContent = t.title;
+      document.getElementById("sheet-artist").textContent = t.artist;
+      document.getElementById("sheet-fav").style.color = t.fav ? "var(--danger)" : "var(--sand)";
+      document.getElementById("status-note").textContent = lastError;
+      const playing = !audio.paused;
+      document.getElementById("mini-play").textContent = playing ? "❚❚" : "▶";
+      document.getElementById("sheet-play").textContent = playing ? "❚❚" : "▶";
+    }
+
+    function playTrack(i, auto = true) {
+      index = i;
+      sourceIdx = 0;
+      lastError = "";
+      const t = tracks[index];
+      const list = t.sources || (t.src ? [t.src] : []);
+      if (list.length) {
+        audio.src = list[0];
+        if (auto) audio.play().catch(() => {});
+      }
+      renderAll();
+      syncPlayerUI();
+    }
+
+    function togglePlay() {
+      const t = tracks[index];
+      if (!audio.src) {
+        playTrack(index, true);
+        return;
+      }
+      if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
+    }
+
+    audio.addEventListener("canplay", () => { lastError = ""; syncPlayerUI(); });
+    audio.addEventListener("play", syncPlayerUI);
+    audio.addEventListener("pause", syncPlayerUI);
+    audio.addEventListener("error", () => {
+      const t = tracks[index];
+      const list = t?.sources || (t?.src ? [t.src] : []);
+      if (sourceIdx + 1 < list.length) {
+        sourceIdx += 1;
+        audio.src = list[sourceIdx];
+        audio.play().catch(() => {});
+        return;
+      }
+      lastError = DICT[lang].loadErr;
+      syncPlayerUI();
+    });
+    audio.addEventListener("ended", () => playTrack((index + 1) % tracks.length, true));
+    audio.addEventListener("timeupdate", () => {
+      if (!audio.duration) return;
+      const pct = (audio.currentTime / audio.duration) * 100;
+      document.getElementById("mini-bar").style.width = pct + "%";
+      document.getElementById("sheet-slider").value = pct;
+      document.getElementById("t-cur").textContent = fmt(audio.currentTime);
+      document.getElementById("t-dur").textContent = fmt(audio.duration);
+    });
+
+    document.getElementById("sheet-slider").addEventListener("input", e => {
+      if (audio.duration) audio.currentTime = (e.target.value / 100) * audio.duration;
+    });
+
+    document.getElementById("mini-play").onclick = (e) => { e.stopPropagation(); togglePlay(); };
+    document.getElementById("sheet-play").onclick = togglePlay;
+    document.getElementById("prev-btn").onclick = () => playTrack((index - 1 + tracks.length) % tracks.length, true);
+    document.getElementById("next-btn").onclick = () => playTrack((index + 1) % tracks.length, true);
+    document.getElementById("sheet-fav").onclick = () => { tracks[index].fav = !tracks[index].fav; save(); renderAll(); syncPlayerUI(); };
+
+    document.getElementById("open-sheet").onclick = () => { syncPlayerUI(); document.getElementById("sheet").classList.add("open"); };
+    document.getElementById("close-sheet").onclick = () => document.getElementById("sheet").classList.remove("open");
+
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.getElementById(btn.dataset.view).classList.add("active");
+      };
+    });
+
+    document.getElementById("search-input").addEventListener("input", renderAll);
+    document.getElementById("lang-btn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); syncPlayerUI(); };
+
+    const modal = document.getElementById("modal");
+    document.getElementById("open-add").onclick = () => modal.classList.add("open");
+    document.getElementById("m-cancel").onclick = () => modal.classList.remove("open");
+    document.getElementById("m-save").onclick = () => {
+      const url = document.getElementById("m-url").value.trim();
+      if (!url) return;
+      tracks.push({
+        id: String(Date.now()),
+        title: document.getElementById("m-title").value.trim() || (lang === "ar" ? "مقطع جديد" : "New Track"),
+        artist: document.getElementById("m-artist").value.trim() || (lang === "ar" ? "غير محدد" : "Unknown"),
+        cover: "https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg",
+        sources: [url],
+        fav: false
+      });
+      save(); renderAll();
+      document.getElementById("m-url").value = "";
+      document.getElementById("m-title").value = "";
+      document.getElementById("m-artist").value = "";
+      modal.classList.remove("open");
+    };
+
+    applyLang();
+    renderAll();
+    playTrack(0, false);
+    setTimeout(() => document.getElementById("splash").classList.add("hide"), 1300);
+  </script>
+</body>
+</html>
