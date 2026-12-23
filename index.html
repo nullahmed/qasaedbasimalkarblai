@@ -10,21 +10,59 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <style>
-    /* 20. Sandstone Arch */
+    /* 20. Sandstone Arch (Light) + Obsidian Arch (Dark) */
     :root {
       --bg: #efe4d2;
       --surface: #e2d2b8;
       --surface-2: #d8c4a4;
+      --surface-grad-top: #f5eee2;
+      --card-grad-top: #eadcc6;
+      --card-play-bot: #dfcca9;
+      --sheet-grad-bot: #efe4d2;
+      --search-focus: #f8f1e6;
       --ink: #2b2118;
       --muted: #6e5c4a;
       --accent: #9a3412;
       --line: rgba(154, 52, 18, 0.28);
       --ink-line: rgba(43, 33, 24, 0.16);
       --oasis: #2f6b4f;
+      --oasis-bg: rgba(47, 107, 79, 0.1);
       --card-dark: #14100c;
+      --fav-bg: rgba(20, 16, 12, 0.72);
+      --fav-active-bg: rgba(43, 33, 24, 0.9);
+      --fav-border: rgba(239, 228, 210, 0.45);
+      --fav-idle: #e2d2b8;
+      --star-gold: #f6ad55;
+      --shadow-menu: 0 14px 32px rgba(43, 33, 24, 0.18);
+      --shadow-play: 0 6px 16px rgba(154, 52, 18, 0.14);
       --radius: 16px;
       --font: 'Cairo', 'Amiri', serif;
       --pct: 0%;
+    }
+    body.dark {
+      --bg: #120e0b;
+      --surface: #1e1712;
+      --surface-2: #292019;
+      --surface-grad-top: #261d17;
+      --card-grad-top: #221a14;
+      --card-play-bot: #31251c;
+      --sheet-grad-bot: #120e0b;
+      --search-focus: #261d17;
+      --ink: #f3e8d8;
+      --muted: #b4a18d;
+      --accent: #d97736;
+      --line: rgba(217, 119, 54, 0.34);
+      --ink-line: rgba(243, 232, 216, 0.14);
+      --oasis: #55b486;
+      --oasis-bg: rgba(85, 180, 134, 0.14);
+      --card-dark: #0c0907;
+      --fav-bg: rgba(12, 9, 7, 0.78);
+      --fav-active-bg: rgba(38, 29, 23, 0.95);
+      --fav-border: rgba(243, 232, 216, 0.35);
+      --fav-idle: #d8c4a4;
+      --star-gold: #fbbf24;
+      --shadow-menu: 0 16px 36px rgba(0, 0, 0, 0.52);
+      --shadow-play: 0 8px 20px rgba(217, 119, 54, 0.18);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -35,6 +73,12 @@
       color: var(--ink);
       font-family: var(--font);
       overflow: hidden;
+      transition: background-color .22s ease, color .22s ease;
+    }
+    body.dark {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(217, 119, 54, 0.14), transparent 48%),
+        var(--bg);
     }
     body[dir="ltr"] { font-family: 'Outfit', 'Cairo', sans-serif; }
 
@@ -47,6 +91,11 @@
         var(--bg);
       transition: opacity .5s ease, visibility .5s ease;
       padding: 24px; text-align: center;
+    }
+    body.dark #splash {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(217, 119, 54, 0.16), transparent 52%),
+        var(--bg);
     }
     #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
     .splash-svg { width: 170px; height: 96px; overflow: visible; }
@@ -89,16 +138,16 @@
     .brand h1 { font-family: 'Amiri', serif; font-size: 1.5rem; font-weight: 700; color: var(--accent); }
     .brand span { font-size: .68rem; color: var(--muted); letter-spacing: .12em; font-weight: 700; }
 
-    .top-actions { display: flex; align-items: center; gap: 8px; position: relative; }
+    .top-actions { display: flex; align-items: center; gap: 7px; position: relative; }
 
     .btn {
       border: 1px solid var(--line); background: var(--bg); color: var(--ink);
-      padding: 6px 13px; border-radius: var(--radius); font-family: inherit; font-weight: 700; font-size: .78rem;
+      padding: 6px 12px; border-radius: var(--radius); font-family: inherit; font-weight: 700; font-size: .78rem;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn.active, .btn.fav-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 
-    .more-btn { width: 34px; height: 34px; padding: 0; border-radius: 12px; }
+    .icon-top-btn, .more-btn { width: 34px; height: 34px; padding: 0; border-radius: 12px; }
 
     /* 3-Dot Dropdown Menu (فارغة بانتظار عناصرِك) */
     .menu-backdrop { position: fixed; inset: 0; z-index: 75; display: none; }
@@ -108,11 +157,11 @@
       top: calc(100% + 8px);
       inset-inline-end: 0;
       min-width: 210px;
-      background: linear-gradient(180deg, #f5eee2, var(--surface));
+      background: linear-gradient(180deg, var(--surface-grad-top), var(--surface));
       border: 1px solid var(--line);
       border-radius: 16px;
       padding: 6px;
-      box-shadow: 0 14px 32px rgba(43, 33, 24, 0.18);
+      box-shadow: var(--shadow-menu);
       display: none;
       flex-direction: column;
       gap: 2px;
@@ -129,7 +178,7 @@
     .toast {
       position: fixed; top: 66px; left: 50%;
       transform: translateX(-50%) translateY(-10px);
-      background: var(--card-dark); color: var(--bg); border: 1px solid var(--accent);
+      background: var(--card-dark); color: #f5eee2; border: 1px solid var(--accent);
       padding: 8px 16px; border-radius: 999px; font-size: .78rem; font-weight: 700;
       z-index: 200; opacity: 0; pointer-events: none;
       transition: opacity .22s ease, transform .22s ease; white-space: nowrap;
@@ -164,7 +213,8 @@
       border: 1px solid var(--line); border-radius: var(--radius);
       background: var(--surface); color: var(--ink); font-family: inherit; font-size: .9rem; outline: none;
     }
-    .search-box:focus { border-color: var(--accent); background: #f8f1e6; }
+    .search-box::placeholder { color: var(--muted); }
+    .search-box:focus { border-color: var(--accent); background: var(--search-focus); }
 
     .section-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -201,7 +251,7 @@
     .heard-badge {
       display: none; align-items: center; gap: 4px;
       padding: 1px 7px; border-radius: 999px; font-size: .66rem; font-weight: 700;
-      color: var(--oasis); border: 1px solid rgba(47, 107, 79, 0.35); background: rgba(47, 107, 79, 0.1);
+      color: var(--oasis); border: 1px solid var(--oasis); background: var(--oasis-bg);
     }
     .heard-badge.show { display: inline-flex; }
 
@@ -211,7 +261,7 @@
       gap: 11px; align-items: start;
     }
     .shelf-card {
-      background: linear-gradient(180deg, #eadcc6, var(--surface));
+      background: linear-gradient(180deg, var(--card-grad-top), var(--surface));
       border: 1px solid var(--ink-line); border-radius: 18px; padding: 8px 8px 10px;
       display: flex; flex-direction: column; gap: 7px; cursor: pointer; min-width: 0;
       transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease;
@@ -219,8 +269,8 @@
     .shelf-card:active { transform: scale(.97); }
     .shelf-card.playing {
       border-color: var(--accent); border-width: 1.5px;
-      background: linear-gradient(180deg, var(--surface-2), #dfcca9);
-      box-shadow: 0 6px 16px rgba(154, 52, 18, 0.14);
+      background: linear-gradient(180deg, var(--surface-2), var(--card-play-bot));
+      box-shadow: var(--shadow-play);
     }
     .shelf-cover-wrap {
       position: relative; width: 100%; aspect-ratio: 16 / 10;
@@ -234,10 +284,10 @@
     .shelf-fav {
       position: absolute; bottom: 5px; inset-inline-end: 5px;
       width: 24px; height: 24px; border-radius: 50%;
-      border: 1px solid rgba(239, 228, 210, 0.45); background: rgba(20, 16, 12, 0.72); color: #e2d2b8;
+      border: 1px solid var(--fav-border); background: var(--fav-bg); color: var(--fav-idle);
       display: grid; place-items: center; cursor: pointer;
     }
-    .shelf-fav.fav { color: #f6ad55; border-color: #f6ad55; background: rgba(43, 33, 24, 0.9); }
+    .shelf-fav.fav { color: var(--star-gold); border-color: var(--star-gold); background: var(--fav-active-bg); }
     .shelf-meta { padding: 0 2px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .shelf-title {
       font-family: 'Amiri', serif; font-size: .98rem; font-weight: 700; line-height: 1.25;
@@ -251,6 +301,7 @@
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .icon-btn.fav { color: var(--accent); border-color: var(--accent); background: rgba(154, 52, 18, 0.12); }
+    body.dark .icon-btn.fav { background: rgba(217, 119, 54, 0.18); }
 
     .empty-state {
       text-align: center; padding: 26px 14px; color: var(--muted);
@@ -298,7 +349,7 @@
     .sheet {
       position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
       width: 100%; max-width: 520px; z-index: 120;
-      background: linear-gradient(180deg, var(--surface), var(--bg));
+      background: linear-gradient(180deg, var(--surface), var(--sheet-grad-bot));
       padding: 20px; display: none; flex-direction: column; justify-content: space-between;
       border-left: 1px solid var(--line); border-right: 1px solid var(--line);
     }
@@ -362,9 +413,12 @@
     <header class="topbar">
       <div class="brand">
         <h1 data-i18n="app">نَبْر</h1>
-        <span>SANDSTONE</span>
+        <span id="theme-tag">SANDSTONE</span>
       </div>
       <div class="top-actions">
+        <button class="btn icon-top-btn" id="theme-btn" type="button" aria-label="Toggle theme" title="تبديل اللون">
+          <i class="fa-solid fa-moon" id="theme-icon"></i>
+        </button>
         <button class="btn" id="lang-btn" type="button">EN</button>
         <button class="btn more-btn" id="more-btn" type="button" aria-label="More options" aria-expanded="false">
           <i class="fa-solid fa-ellipsis-vertical"></i>
@@ -480,6 +534,7 @@
         navHome: "الرئيسية", navSearch: "البحث", navLib: "مكتبتي",
         nowPlaying: "يُشغّل الآن", searchPh: "ابحث عن قصيدة أو رادود...", langBtn: "EN",
         heardBefore: "تم الاستماع من قبل",
+        darkToast: "الوضع الداكن", lightToast: "الوضع الفاتح",
         emptySearch: "لا توجد نتائج مطابقة.", emptyLib: "لا توجد قصائد في هذا الفلتر.",
         loadErr: "تعذّر تشغيل الملف؛ تأكد من رفع الملف الصوتي في المستودع وأن الفرع main عام (Public)."
       },
@@ -489,6 +544,7 @@
         navHome: "Home", navSearch: "Search", navLib: "Library",
         nowPlaying: "Now Playing", searchPh: "Search track or artist...", langBtn: "عربي",
         heardBefore: "Listened before",
+        darkToast: "Dark mode", lightToast: "Light mode",
         emptySearch: "No matching tracks found.", emptyLib: "No tracks in this filter.",
         loadErr: "Could not play audio; verify the audio file is in the public main branch."
       }
@@ -548,6 +604,7 @@
     }
 
     let lang = migrateStorageKey("nabr_lang", "saafa_lang") || "ar";
+    let theme = localStorage.getItem("nabr_theme") || "light";
     let favIds;
     try { favIds = JSON.parse(migrateStorageKey("nabr_favs", "saafa_favs") || "null"); } catch { favIds = null; }
     if (!Array.isArray(favIds)) favIds = TRACKS.filter(t => t.defaultFav).map(t => t.id);
@@ -569,7 +626,18 @@
       const el = document.getElementById("toast");
       el.textContent = msg; el.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1500);
+    }
+
+    function applyTheme(notify = false) {
+      const isDark = theme === "dark";
+      document.body.classList.toggle("dark", isDark);
+      document.getElementById("theme-icon").className = isDark ? "fa-solid fa-sun" : "fa-solid fa-moon";
+      document.getElementById("theme-tag").textContent = isDark ? "OBSIDIAN" : "SANDSTONE";
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", isDark ? "#120e0b" : "#efe4d2");
+      localStorage.setItem("nabr_theme", theme);
+      if (notify) showToast(isDark ? DICT[lang].darkToast : DICT[lang].lightToast);
     }
 
     function setMenuOpen(open) {
@@ -791,6 +859,11 @@
     menuBackdrop.onclick = () => setMenuOpen(false);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenuOpen(false); });
 
+    document.getElementById("theme-btn").onclick = () => {
+      theme = theme === "dark" ? "light" : "dark";
+      applyTheme(true);
+    };
+
     document.getElementById("shuffleBtn").onclick = () => { shuffleMode = !shuffleMode; localStorage.setItem("nabr_shuffle", shuffleMode ? "1" : "0"); syncModesUI(); };
     document.getElementById("repeatBtn").onclick = () => { repeatMode = (repeatMode + 1) % 3; localStorage.setItem("nabr_repeat", String(repeatMode)); syncModesUI(); };
     document.getElementById("mini-play").onclick = (e) => { e.stopPropagation(); togglePlay(); };
@@ -817,7 +890,7 @@
     document.getElementById("search-input").addEventListener("input", renderHomeAndSearch);
     document.getElementById("lang-btn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); syncPlayerUI(); };
 
-    initMediaSession(); applyLang(); renderHomeAndSearch(); renderLibraryGrid(); playTrack(0, false);
+    initMediaSession(); applyTheme(false); applyLang(); renderHomeAndSearch(); renderLibraryGrid(); playTrack(0, false);
     setTimeout(() => document.getElementById("splash").classList.add("hide"), 1350);
   </script>
 </body>
