@@ -66,7 +66,10 @@
     .btn {
       border: 1px solid var(--border); background: var(--panel); color: var(--sand);
       padding: 7px 12px; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: .8rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform .15s, border-color .2s, background .2s, color .2s;
     }
+    .btn:active { transform: scale(.94); }
     .btn.gold { background: linear-gradient(135deg, var(--gold), #b48d49); color: #161009; border: none; }
 
     .view {
@@ -104,7 +107,11 @@
     .row-info { flex: 1; min-width: 0; }
     .row-title { font-size: .92rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .row-sub { font-size: .78rem; color: var(--muted); }
-    .icon-btn { background: none; border: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 6px; }
+    .icon-btn {
+      background: none; border: none; color: var(--muted);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 6px; border-radius: 10px;
+    }
     .icon-btn.fav { color: var(--danger); }
 
     /* Mini Player + Nav */
@@ -123,8 +130,8 @@
     .mini-title { font-size: .88rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mini-artist { font-size: .74rem; color: var(--muted); }
     .play-circle {
-      width: 40px; height: 40px; border-radius: 50%; border: none;
-      background: var(--gold); color: #161009; font-weight: 800; cursor: pointer;
+      width: 42px; height: 42px; border-radius: 50%; border: none;
+      background: var(--gold); color: #161009; display: grid; place-items: center; cursor: pointer;
     }
     .mini-progress { height: 3px; background: rgba(255,255,255,.1); width: 100%; }
     .mini-progress > span { display: block; height: 100%; width: 0%; background: var(--gold); }
@@ -135,6 +142,7 @@
     .nav button {
       background: none; border: none; color: var(--muted);
       font-family: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; padding: 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
     .nav button.active { color: var(--gold); }
 
@@ -153,10 +161,29 @@
     }
     .slider { width: 100%; accent-color: var(--gold); }
     .time-flex { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin-top: 4px; }
-    .sheet-controls { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 14px; }
+    .sheet-controls { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
+    .ctrl-svg-btn {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--panel); color: var(--sand);
+      display: grid; place-items: center; cursor: pointer; position: relative;
+      transition: transform .15s, border-color .2s, color .2s, background .2s;
+    }
+    .ctrl-svg-btn:active { transform: scale(.93); }
+    .ctrl-svg-btn.active {
+      color: var(--gold); border-color: var(--gold);
+      background: rgba(214,178,114,.16);
+      box-shadow: 0 0 18px rgba(214,178,114,.16);
+    }
+    .repeat-badge {
+      position: absolute; top: 5px; right: 7px;
+      font-size: .62rem; font-weight: 800; color: var(--gold);
+      line-height: 1; display: none;
+    }
+    .ctrl-svg-btn.repeat-one .repeat-badge { display: block; }
     .big-play {
       width: 66px; height: 66px; border-radius: 50%; border: none;
-      background: var(--gold); color: #161009; font-size: 1.4rem; font-weight: 800; cursor: pointer;
+      background: var(--gold); color: #161009; display: grid; place-items: center; cursor: pointer;
+      box-shadow: 0 10px 28px rgba(214,178,114,.28);
     }
 
     /* Modal */
@@ -199,7 +226,10 @@
       </div>
       <div class="actions">
         <button class="btn" id="lang-btn" type="button">EN</button>
-        <button class="btn gold" id="open-add" type="button" data-i18n="add">+ إضافة</button>
+        <button class="btn gold" id="open-add" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span data-i18n="add">إضافة</span>
+        </button>
       </div>
     </header>
 
@@ -236,13 +266,22 @@
           <div class="mini-title" id="mini-title">قارورة</div>
           <div class="mini-artist" id="mini-artist">الرادود باسم الكربلائي</div>
         </div>
-        <button class="play-circle" id="mini-play" type="button">▶</button>
+        <button class="play-circle" id="mini-play" type="button" aria-label="Play/Pause"></button>
       </div>
       <div class="mini-progress"><span id="mini-bar"></span></div>
       <nav class="nav">
-        <button class="active" data-view="view-home" data-i18n="navHome">الرئيسية</button>
-        <button data-view="view-search" data-i18n="navSearch">البحث</button>
-        <button data-view="view-library" data-i18n="navLib">مكتبتي</button>
+        <button class="active" data-view="view-home" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 22v-6a3 3 0 0 1 6 0v6"/></svg>
+          <span data-i18n="navHome">الرئيسية</span>
+        </button>
+        <button data-view="view-search" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span data-i18n="navSearch">البحث</span>
+        </button>
+        <button data-view="view-library" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span data-i18n="navLib">مكتبتي</span>
+        </button>
       </nav>
     </div>
   </div>
@@ -250,9 +289,13 @@
   <!-- Full Player Sheet -->
   <div class="sheet" id="sheet">
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <button class="btn" id="close-sheet" type="button">⌄</button>
+      <button class="btn" id="close-sheet" type="button" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
       <span style="font-size:.85rem;color:var(--muted)" data-i18n="nowPlaying">يُشغّل الآن</span>
-      <button class="btn" id="sheet-fav" type="button">♥</button>
+      <button class="btn" id="sheet-fav" type="button" aria-label="Favorite">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </button>
     </div>
     <img class="sheet-cover" id="sheet-cover" src="https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg" alt="" />
     <div>
@@ -261,9 +304,20 @@
       <input class="slider" id="sheet-slider" type="range" min="0" max="100" value="0" />
       <div class="time-flex"><span id="t-cur">00:00</span><span id="t-dur">00:00</span></div>
       <div class="sheet-controls">
-        <button class="btn" id="prev-btn" type="button">⏮</button>
-        <button class="big-play" id="sheet-play" type="button">▶</button>
-        <button class="btn" id="next-btn" type="button">⏭</button>
+        <button class="ctrl-svg-btn" id="shuffle-btn" type="button" title="Shuffle" aria-label="Shuffle">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </button>
+        <button class="ctrl-svg-btn" id="prev-btn" type="button" title="Previous" aria-label="Previous">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="big-play" id="sheet-play" type="button" aria-label="Play/Pause"></button>
+        <button class="ctrl-svg-btn" id="next-btn" type="button" title="Next" aria-label="Next">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <button class="ctrl-svg-btn" id="repeat-btn" type="button" title="Repeat" aria-label="Repeat">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span class="repeat-badge" id="repeat-badge">1</span>
+        </button>
       </div>
       <div id="status-note" class="status-note"></div>
     </div>
@@ -286,16 +340,20 @@
   <audio id="audio" preload="metadata" playsinline></audio>
 
   <script>
+    const SVG_PLAY = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+    const SVG_PAUSE = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+    const SVG_HEART = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
     const DICT = {
       ar: {
-        app: "سعفة", add: "+ إضافة", featured: "مختارات سعفة", featuredSub: "قائمة تشغيل سريعة قابلة للتخصيص",
+        app: "سعفة", add: "إضافة", featured: "مختارات سعفة", featuredSub: "قائمة تشغيل سريعة قابلة للتخصيص",
         allTracks: "كل المقاطع", favorites: "المفضلة", navHome: "الرئيسية", navSearch: "البحث", navLib: "مكتبتي",
         nowPlaying: "يُشغّل الآن", addTitle: "إضافة مقطع صوتي مباشر", cancel: "إلغاء", save: "حفظ",
         searchPh: "ابحث عن قصيدة أو رادود...", langBtn: "EN",
         loadErr: "تعذّر تشغيل الملف؛ تأكد أن qaroura.m4a مرفوع في المستودع وأن الفرع main عام (Public)."
       },
       en: {
-        app: "Sa'afa", add: "+ Add", featured: "Sa'afa Picks", featuredSub: "Customizable desert-styled playlist",
+        app: "Sa'afa", add: "Add", featured: "Sa'afa Picks", featuredSub: "Customizable desert-styled playlist",
         allTracks: "All Tracks", favorites: "Favorites", navHome: "Home", navSearch: "Search", navLib: "Library",
         nowPlaying: "Now Playing", addTitle: "Add Direct Audio Track", cancel: "Cancel", save: "Save",
         searchPh: "Search track or artist...", langBtn: "عربي",
@@ -322,6 +380,9 @@
     let index = 0;
     let sourceIdx = 0;
     let lastError = "";
+    let shuffleMode = localStorage.getItem("saafa_shuffle") === "1";
+    // repeatMode: 0 = off, 1 = all, 2 = one
+    let repeatMode = Number(localStorage.getItem("saafa_repeat") || "0");
     const audio = document.getElementById("audio");
 
     function fmt(s) {
@@ -355,12 +416,13 @@
             <div class="row-title">${t.title}</div>
             <div class="row-sub">${t.artist}</div>
           </div>
-          <button class="icon-btn ${t.fav ? "fav" : ""}" data-fav="${realIdx}" type="button">♥</button>
+          <button class="icon-btn ${t.fav ? "fav" : ""}" data-fav="${realIdx}" type="button">${SVG_HEART}</button>
         `;
         row.onclick = (e) => {
-          if (e.target.dataset.fav !== undefined) {
+          const favBtn = e.target.closest("[data-fav]");
+          if (favBtn) {
             e.stopPropagation();
-            const i = Number(e.target.dataset.fav);
+            const i = Number(favBtn.dataset.fav);
             tracks[i].fav = !tracks[i].fav;
             save(); renderAll(); syncPlayerUI();
             return;
@@ -380,6 +442,14 @@
       renderList(document.getElementById("fav-list"), tracks.filter(t => t.fav));
     }
 
+    function syncModesUI() {
+      const shBtn = document.getElementById("shuffle-btn");
+      const rpBtn = document.getElementById("repeat-btn");
+      shBtn.classList.toggle("active", shuffleMode);
+      rpBtn.classList.toggle("active", repeatMode > 0);
+      rpBtn.classList.toggle("repeat-one", repeatMode === 2);
+    }
+
     function syncPlayerUI() {
       const t = tracks[index];
       if (!t) return;
@@ -391,8 +461,19 @@
       document.getElementById("sheet-fav").style.color = t.fav ? "var(--danger)" : "var(--sand)";
       document.getElementById("status-note").textContent = lastError;
       const playing = !audio.paused;
-      document.getElementById("mini-play").textContent = playing ? "❚❚" : "▶";
-      document.getElementById("sheet-play").textContent = playing ? "❚❚" : "▶";
+      document.getElementById("mini-play").innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
+      document.getElementById("sheet-play").innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
+      syncModesUI();
+    }
+
+    function getNextIndex(step = 1) {
+      if (tracks.length <= 1) return 0;
+      if (shuffleMode) {
+        let rnd = Math.floor(Math.random() * tracks.length);
+        if (rnd === index) rnd = (index + 1) % tracks.length;
+        return rnd;
+      }
+      return (index + step + tracks.length) % tracks.length;
     }
 
     function playTrack(i, auto = true) {
@@ -410,7 +491,6 @@
     }
 
     function togglePlay() {
-      const t = tracks[index];
       if (!audio.src) {
         playTrack(index, true);
         return;
@@ -434,7 +514,18 @@
       lastError = DICT[lang].loadErr;
       syncPlayerUI();
     });
-    audio.addEventListener("ended", () => playTrack((index + 1) % tracks.length, true));
+    audio.addEventListener("ended", () => {
+      if (repeatMode === 2) {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+        return;
+      }
+      if (!shuffleMode && repeatMode === 0 && index === tracks.length - 1) {
+        syncPlayerUI();
+        return;
+      }
+      playTrack(getNextIndex(1), true);
+    });
     audio.addEventListener("timeupdate", () => {
       if (!audio.duration) return;
       const pct = (audio.currentTime / audio.duration) * 100;
@@ -448,10 +539,21 @@
       if (audio.duration) audio.currentTime = (e.target.value / 100) * audio.duration;
     });
 
+    document.getElementById("shuffle-btn").onclick = () => {
+      shuffleMode = !shuffleMode;
+      localStorage.setItem("saafa_shuffle", shuffleMode ? "1" : "0");
+      syncModesUI();
+    };
+    document.getElementById("repeat-btn").onclick = () => {
+      repeatMode = (repeatMode + 1) % 3;
+      localStorage.setItem("saafa_repeat", String(repeatMode));
+      syncModesUI();
+    };
+
     document.getElementById("mini-play").onclick = (e) => { e.stopPropagation(); togglePlay(); };
     document.getElementById("sheet-play").onclick = togglePlay;
-    document.getElementById("prev-btn").onclick = () => playTrack((index - 1 + tracks.length) % tracks.length, true);
-    document.getElementById("next-btn").onclick = () => playTrack((index + 1) % tracks.length, true);
+    document.getElementById("prev-btn").onclick = () => playTrack(getNextIndex(-1), true);
+    document.getElementById("next-btn").onclick = () => playTrack(getNextIndex(1), true);
     document.getElementById("sheet-fav").onclick = () => { tracks[index].fav = !tracks[index].fav; save(); renderAll(); syncPlayerUI(); };
 
     document.getElementById("open-sheet").onclick = () => { syncPlayerUI(); document.getElementById("sheet").classList.add("open"); };
