@@ -2,9 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>نَبْر | Nabr</title>
   <meta name="theme-color" content="#efe4d2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="نَبْر" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -35,9 +38,12 @@
       --star-gold: #f6ad55;
       --shadow-menu: 0 14px 32px rgba(43, 33, 24, 0.18);
       --shadow-play: 0 6px 16px rgba(154, 52, 18, 0.14);
+      --shadow-app: 0 12px 30px rgba(43, 33, 24, 0.14);
       --radius: 16px;
       --font: 'Cairo', 'Amiri', serif;
       --pct: 0%;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
     }
     body.dark {
       --bg: #120e0b;
@@ -63,80 +69,158 @@
       --star-gold: #fbbf24;
       --shadow-menu: 0 16px 36px rgba(0, 0, 0, 0.52);
       --shadow-play: 0 8px 20px rgba(217, 119, 54, 0.18);
+      --shadow-app: 0 18px 40px rgba(0, 0, 0, 0.55);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       height: 100%;
       background:
-        radial-gradient(circle at 50% 0%, rgba(154, 52, 18, 0.11), transparent 46%),
+        radial-gradient(circle at 50% 0%, rgba(154, 52, 18, 0.12), transparent 48%),
         var(--bg);
       color: var(--ink);
       font-family: var(--font);
       overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
       transition: background-color .18s ease, color .18s ease;
     }
     body.dark {
       background:
-        radial-gradient(circle at 50% 0%, rgba(217, 119, 54, 0.14), transparent 48%),
+        radial-gradient(circle at 50% 0%, rgba(217, 119, 54, 0.16), transparent 50%),
         var(--bg);
     }
     body[dir="ltr"] { font-family: 'Outfit', 'Cairo', sans-serif; }
+    input { user-select: text; -webkit-user-select: text; }
 
-    /* Splash */
+    /* Native-like Splash */
     #splash {
       position: fixed; inset: 0; z-index: 999;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       background:
-        radial-gradient(circle at 50% 42%, rgba(154, 52, 18, 0.12), transparent 52%),
-        var(--bg);
-      transition: opacity .5s ease, visibility .5s ease;
+        radial-gradient(circle at 50% 38%, rgba(154, 52, 18, 0.18), transparent 56%),
+        linear-gradient(180deg, var(--surface-grad-top), var(--bg));
+      transition: opacity .45s ease, visibility .45s ease, transform .45s ease;
       padding: 24px; text-align: center;
     }
     body.dark #splash {
       background:
-        radial-gradient(circle at 50% 42%, rgba(217, 119, 54, 0.16), transparent 52%),
-        var(--bg);
+        radial-gradient(circle at 50% 38%, rgba(217, 119, 54, 0.22), transparent 58%),
+        linear-gradient(180deg, var(--surface), var(--bg));
     }
-    #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
-    .splash-svg { width: 170px; height: 96px; overflow: visible; }
+    #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.03); }
+    .splash-badge {
+      width: 112px; height: 112px; border-radius: 36px 36px 24px 24px;
+      background: linear-gradient(160deg, var(--card-dark), #2b1a12);
+      border: 1.5px solid var(--accent);
+      box-shadow: var(--shadow-app);
+      display: grid; place-items: center; position: relative;
+      animation: badgePop .7s cubic-bezier(.22,.9,.36,1) both;
+    }
+    .splash-svg { width: 88px; height: 56px; overflow: visible; }
     .splash-arc {
-      fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round;
+      fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round;
       stroke-dasharray: 290; stroke-dashoffset: 290;
       animation: drawArc .95s cubic-bezier(.22,.9,.36,1) forwards;
     }
-    .splash-name {
-      margin-top: -18px; font-family: 'Amiri', serif;
-      font-size: 3.1rem; font-weight: 700; color: var(--ink); line-height: 1;
-      opacity: 0; transform: translateY(10px);
-      animation: wordIn .75s ease .25s forwards;
+    .splash-wave {
+      position: absolute; bottom: 18px; display: flex; gap: 4px; align-items: flex-end; height: 16px;
     }
-    .splash-bar {
-      width: 0; height: 2px; background: var(--accent); margin: 12px auto 0;
-      animation: barGrow .7s ease .45s forwards;
+    .splash-wave i {
+      width: 3px; height: 6px; border-radius: 999px; background: var(--accent); display: block;
+      animation: wavePulse 1.1s ease-in-out infinite;
+    }
+    .splash-wave i:nth-child(2) { height: 14px; animation-delay: .15s; }
+    .splash-wave i:nth-child(3) { height: 10px; animation-delay: .3s; }
+    .splash-wave i:nth-child(4) { height: 15px; animation-delay: .45s; }
+    .splash-name {
+      margin-top: 18px; font-family: 'Amiri', serif;
+      font-size: 3rem; font-weight: 700; color: var(--ink); line-height: 1;
+      opacity: 0; transform: translateY(10px);
+      animation: wordIn .7s ease .22s forwards;
     }
     .splash-sub {
-      margin-top: 10px; font-size: .82rem; color: var(--muted); letter-spacing: .04em;
-      opacity: 0; animation: wordIn .65s ease .6s forwards;
+      margin-top: 8px; font-size: .84rem; color: var(--muted); letter-spacing: .04em;
+      opacity: 0; animation: wordIn .65s ease .45s forwards;
     }
+    .splash-loader {
+      margin-top: 22px; width: 128px; height: 3px; border-radius: 999px;
+      background: var(--ink-line); overflow: hidden;
+    }
+    .splash-loader > span {
+      display: block; height: 100%; width: 42%; border-radius: 999px;
+      background: var(--accent); animation: loaderSlide 1.15s ease-in-out infinite;
+    }
+    @keyframes badgePop { from { opacity: 0; transform: scale(.86) translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes wavePulse { 0%, 100% { transform: scaleY(.55); opacity: .65; } 50% { transform: scaleY(1.1); opacity: 1; } }
+    @keyframes loaderSlide { 0% { transform: translateX(140%); } 100% { transform: translateX(-160%); } }
     @keyframes drawArc { to { stroke-dashoffset: 0; } }
-    @keyframes barGrow { to { width: 76px; } }
     @keyframes wordIn { to { opacity: 1; transform: none; } }
+
+    /* New Track Announcement Modal */
+    .new-modal-backdrop {
+      position: fixed; inset: 0; z-index: 950;
+      background: rgba(12, 9, 7, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .new-modal-backdrop.open { display: flex; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .new-modal {
+      width: 100%; max-width: 390px;
+      background: linear-gradient(180deg, var(--surface-grad-top), var(--surface));
+      border: 1.5px solid var(--accent);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: var(--shadow-app);
+      text-align: center;
+      animation: modalPop .28s cubic-bezier(.22,.9,.36,1);
+    }
+    @keyframes modalPop { from { opacity: 0; transform: scale(.92) translateY(12px); } to { opacity: 1; transform: none; } }
+    .new-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--accent); color: var(--bg);
+      padding: 4px 12px; border-radius: 999px;
+      font-size: .74rem; font-weight: 800; margin-bottom: 12px;
+    }
+    .new-cover-wrap {
+      width: 100%; aspect-ratio: 16 / 10;
+      border-radius: 20px 20px 10px 10px;
+      overflow: hidden; border: 1px solid var(--line);
+      background: var(--card-dark); margin-bottom: 12px;
+    }
+    .new-cover-wrap img {
+      width: 100%; height: 100%; object-fit: cover; object-position: center 42%;
+      transform: scale(1.22); display: block;
+    }
+    .new-modal h3 { font-family: 'Amiri', serif; font-size: 1.45rem; font-weight: 700; color: var(--ink); }
+    .new-modal p { font-size: .84rem; color: var(--muted); margin-top: 4px; }
+    .new-modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .new-modal-actions button {
+      flex: 1; padding: 10px 12px; border-radius: 14px;
+      font-family: inherit; font-size: .84rem; font-weight: 800; cursor: pointer;
+    }
+    .new-play-btn { background: var(--accent); color: var(--bg); border: 1px solid var(--accent); }
+    .new-close-btn { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
 
     /* Layout */
     .shell {
       max-width: 520px; margin: 0 auto; height: 100%;
       display: flex; flex-direction: column; position: relative;
       border-left: 1px solid var(--ink-line); border-right: 1px solid var(--ink-line);
+      background: var(--bg);
     }
     .topbar {
-      padding: 13px 16px 11px;
+      padding: calc(12px + var(--sat)) 16px 11px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: var(--surface); border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--surface-grad-top), var(--surface));
+      border-bottom: 1px solid var(--line);
       position: relative; z-index: 80;
     }
     .brand { display: flex; align-items: baseline; gap: 8px; }
-    .brand h1 { font-family: 'Amiri', serif; font-size: 1.5rem; font-weight: 700; color: var(--accent); }
-    .brand span { font-size: .68rem; color: var(--muted); letter-spacing: .12em; font-weight: 700; }
+    .brand h1 { font-family: 'Amiri', serif; font-size: 1.55rem; font-weight: 700; color: var(--accent); }
+    .brand span { font-size: .66rem; color: var(--muted); letter-spacing: .12em; font-weight: 700; }
 
     .top-actions { display: flex; align-items: center; gap: 7px; position: relative; }
 
@@ -152,29 +236,17 @@
     .menu-backdrop { position: fixed; inset: 0; z-index: 75; display: none; }
     .menu-backdrop.open { display: block; }
     .dropdown {
-      position: absolute;
-      top: calc(100% + 8px);
-      inset-inline-end: 0;
-      min-width: 210px;
+      position: absolute; top: calc(100% + 8px); inset-inline-end: 0; min-width: 210px;
       background: linear-gradient(180deg, var(--surface-grad-top), var(--surface));
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 6px;
-      box-shadow: var(--shadow-menu);
-      display: none;
-      flex-direction: column;
-      gap: 2px;
-      z-index: 90;
+      border: 1px solid var(--line); border-radius: 16px; padding: 6px;
+      box-shadow: var(--shadow-menu); display: none; flex-direction: column; gap: 2px; z-index: 90;
     }
     .dropdown.open { display: flex; animation: menuPop .16s ease out; }
     .dropdown:empty { display: none; }
-    @keyframes menuPop {
-      from { opacity: 0; transform: translateY(-6px) scale(.98); }
-      to { opacity: 1; transform: none; }
-    }
+    @keyframes menuPop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
 
     .toast {
-      position: fixed; top: 66px; left: 50%;
+      position: fixed; top: calc(64px + var(--sat)); left: 50%;
       transform: translateX(-50%) translateY(-10px);
       background: var(--card-dark); color: #f5eee2; border: 1px solid var(--accent);
       padding: 8px 16px; border-radius: 999px; font-size: .78rem; font-weight: 700;
@@ -183,32 +255,48 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* Install Banner */
+    .install-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(135deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--accent); border-radius: 18px; padding: 11px 13px;
+      box-shadow: var(--shadow-play);
+    }
+    .install-banner.show { display: flex; }
+    .install-copy strong { display: block; font-size: .84rem; color: var(--ink); }
+    .install-copy span { display: block; font-size: .73rem; color: var(--muted); margin-top: 2px; }
+    .install-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .install-cta {
+      border: none; background: var(--accent); color: var(--bg);
+      padding: 7px 12px; border-radius: 12px; font-family: inherit; font-weight: 800; font-size: .76rem; cursor: pointer;
+    }
+    .install-close {
+      border: 1px solid var(--line); background: var(--bg); color: var(--muted);
+      width: 30px; height: 30px; border-radius: 10px; cursor: pointer;
+    }
+
     .view {
-      flex: 1; overflow-y: auto; padding: 14px 16px 154px;
+      flex: 1; overflow-y: auto; padding: 14px 16px calc(158px + var(--sab));
       display: none; flex-direction: column; gap: 14px;
     }
     .view.active { display: flex; }
 
     .hero-card {
-      background: var(--surface); border: 1px solid var(--line);
-      border-radius: 64px var(--radius) var(--radius) var(--radius);
-      padding: 14px 16px; display: flex; align-items: center; gap: 14px;
+      background: linear-gradient(180deg, var(--surface-grad-top), var(--surface));
+      border: 1px solid var(--line); border-radius: 64px var(--radius) var(--radius) var(--radius);
+      padding: 14px 16px; display: flex; align-items: center; gap: 14px; box-shadow: var(--shadow-app);
     }
     body[dir="ltr"] .hero-card { border-radius: var(--radius) 64px var(--radius) var(--radius); }
     .hero-cover-wrap {
       width: 98px; aspect-ratio: 16 / 10; overflow: hidden;
       background: var(--card-dark); border: 1px solid var(--line); border-radius: 12px; flex-shrink: 0;
     }
-    .hero-cover {
-      width: 100%; height: 100%; object-fit: cover; object-position: center 42%;
-      transform: scale(1.36); display: block;
-    }
+    .hero-cover { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; transform: scale(1.36); display: block; }
     .hero-meta h2 { font-family: 'Amiri', serif; font-size: 1.28rem; font-weight: 700; }
     .hero-meta p { font-size: .82rem; color: var(--muted); margin-top: 2px; }
 
     .search-box {
-      width: 100%; padding: 11px 14px;
-      border: 1px solid var(--line); border-radius: var(--radius);
+      width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: var(--radius);
       background: var(--surface); color: var(--ink); font-family: inherit; font-size: .9rem; outline: none;
     }
     .search-box::placeholder { color: var(--muted); }
@@ -231,8 +319,7 @@
     .row {
       display: flex; align-items: center; gap: 12px; padding: 10px 12px;
       border-radius: var(--radius); background: var(--surface);
-      border: 1px solid var(--ink-line); cursor: pointer;
-      transition: transform .08s ease;
+      border: 1px solid var(--ink-line); cursor: pointer; transition: transform .08s ease;
     }
     .row:active { transform: scale(.99); }
     .row.playing { border-color: var(--accent); background: var(--surface-2); }
@@ -240,165 +327,108 @@
       width: 74px; aspect-ratio: 16 / 10; overflow: hidden; flex-shrink: 0;
       background: var(--card-dark); border: 1px solid var(--line); border-radius: 10px;
     }
-    .row-thumb img {
-      width: 100%; height: 100%; object-fit: cover; object-position: center 42%;
-      transform: scale(1.36); display: block;
-    }
+    .row-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; transform: scale(1.36); display: block; }
     .row-info { flex: 1; min-width: 0; }
     .row-title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .row-title { font-family: 'Amiri', serif; font-size: 1.06rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .row-sub { font-size: .76rem; color: var(--muted); }
     .heard-badge {
-      display: none; align-items: center; gap: 4px;
-      padding: 1px 7px; border-radius: 999px; font-size: .66rem; font-weight: 700;
-      color: var(--oasis); border: 1px solid var(--oasis); background: var(--oasis-bg);
+      display: none; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px;
+      font-size: .66rem; font-weight: 700; color: var(--oasis); border: 1px solid var(--oasis); background: var(--oasis-bg);
     }
     .heard-badge.show { display: inline-flex; }
-
-    .shelf-grid {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 11px; align-items: start;
+    .new-chip {
+      display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px;
+      font-size: .64rem; font-weight: 800; color: var(--bg); background: var(--accent);
     }
+
+    .shelf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; align-items: start; }
     .shelf-card {
       background: linear-gradient(180deg, var(--card-grad-top), var(--surface));
       border: 1px solid var(--ink-line); border-radius: 18px; padding: 8px 8px 10px;
-      display: flex; flex-direction: column; gap: 7px; cursor: pointer; min-width: 0;
-      transition: transform .08s ease;
+      display: flex; flex-direction: column; gap: 7px; cursor: pointer; min-width: 0; transition: transform .08s ease;
     }
     .shelf-card:active { transform: scale(.97); }
     .shelf-card.playing {
       border-color: var(--accent); border-width: 1.5px;
-      background: linear-gradient(180deg, var(--surface-2), var(--card-play-bot));
-      box-shadow: var(--shadow-play);
+      background: linear-gradient(180deg, var(--surface-2), var(--card-play-bot)); box-shadow: var(--shadow-play);
     }
     .shelf-cover-wrap {
-      position: relative; width: 100%; aspect-ratio: 16 / 10;
-      background: var(--card-dark); border: 1px solid var(--line);
-      border-radius: 14px 14px 8px 8px; overflow: hidden;
+      position: relative; width: 100%; aspect-ratio: 16 / 10; background: var(--card-dark);
+      border: 1px solid var(--line); border-radius: 14px 14px 8px 8px; overflow: hidden;
     }
-    .shelf-cover-wrap img {
-      width: 100%; height: 100%; object-fit: cover; object-position: center 42%;
-      transform: scale(1.36); display: block;
-    }
+    .shelf-cover-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; transform: scale(1.36); display: block; }
     .shelf-fav {
-      position: absolute; bottom: 5px; inset-inline-end: 5px;
-      width: 24px; height: 24px; border-radius: 50%;
-      border: 1px solid var(--fav-border); background: var(--fav-bg); color: var(--fav-idle);
-      display: grid; place-items: center; cursor: pointer;
+      position: absolute; bottom: 5px; inset-inline-end: 5px; width: 24px; height: 24px; border-radius: 50%;
+      border: 1px solid var(--fav-border); background: var(--fav-bg); color: var(--fav-idle); display: grid; place-items: center; cursor: pointer;
     }
     .shelf-fav.fav { color: var(--star-gold); border-color: var(--star-gold); background: var(--fav-active-bg); }
     .shelf-meta { padding: 0 2px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .shelf-title {
-      font-family: 'Amiri', serif; font-size: .98rem; font-weight: 700; line-height: 1.25;
-      color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
+    .shelf-title { font-family: 'Amiri', serif; font-size: .98rem; font-weight: 700; line-height: 1.25; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .shelf-artist { font-size: .67rem; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .icon-btn {
       background: var(--bg); border: 1px solid var(--line); color: var(--muted);
-      width: 34px; height: 34px; border-radius: 10px;
-      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .icon-btn.fav { color: var(--accent); border-color: var(--accent); background: rgba(154, 52, 18, 0.12); }
     body.dark .icon-btn.fav { background: rgba(217, 119, 54, 0.18); }
 
-    .empty-state {
-      text-align: center; padding: 26px 14px; color: var(--muted);
-      border: 1px dashed var(--line); border-radius: var(--radius); font-size: .86rem;
-    }
+    .empty-state { text-align: center; padding: 26px 14px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); font-size: .86rem; }
 
     .dock {
       position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
       width: 100%; max-width: 520px; z-index: 50;
-      background: var(--surface); border-top: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--surface-grad-top), var(--surface));
+      border-top: 1px solid var(--line); padding-bottom: var(--sab);
     }
-    .mini-player {
-      display: flex; align-items: center; gap: 10px; padding: 9px 14px;
-      border-bottom: 1px solid var(--ink-line); cursor: pointer;
-    }
-    .mini-thumb {
-      width: 64px; aspect-ratio: 16 / 10; overflow: hidden; flex-shrink: 0;
-      background: var(--card-dark); border: 1px solid var(--line); border-radius: 10px;
-    }
-    .mini-thumb img {
-      width: 100%; height: 100%; object-fit: cover; object-position: center 42%;
-      transform: scale(1.36); display: block;
-    }
+    .mini-player { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--ink-line); cursor: pointer; }
+    .mini-thumb { width: 64px; aspect-ratio: 16 / 10; overflow: hidden; flex-shrink: 0; background: var(--card-dark); border: 1px solid var(--line); border-radius: 10px; }
+    .mini-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; transform: scale(1.36); display: block; }
     .mini-info { flex: 1; min-width: 0; }
     .mini-title { font-family: 'Amiri', serif; font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mini-artist { font-size: .72rem; color: var(--muted); }
-    .play-arch {
-      width: 40px; height: 40px; border: 1px solid var(--accent);
-      border-radius: 50% 50% 10px 10px; background: var(--accent); color: var(--bg);
-      display: grid; place-items: center; cursor: pointer;
-    }
+    .play-arch { width: 40px; height: 40px; border: 1px solid var(--accent); border-radius: 50% 50% 10px 10px; background: var(--accent); color: var(--bg); display: grid; place-items: center; cursor: pointer; }
     .mini-progress { height: 3px; background: var(--ink-line); width: 100%; }
     .mini-progress > span { display: block; height: 100%; width: 0%; background: var(--accent); }
 
-    .nav { display: grid; grid-template-columns: repeat(3, 1fr); padding: 7px 6px 11px; }
-    .nav button {
-      background: none; border: none; color: var(--muted); font-family: inherit;
-      font-size: .76rem; font-weight: 700; cursor: pointer; padding: 4px;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-    }
+    .nav { display: grid; grid-template-columns: repeat(3, 1fr); padding: 7px 6px 10px; }
+    .nav button { background: none; border: none; color: var(--muted); font-family: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
     .nav button.active { color: var(--accent); }
 
     .sheet {
       position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
       width: 100%; max-width: 520px; z-index: 120;
       background: linear-gradient(180deg, var(--surface), var(--sheet-grad-bot));
-      padding: 20px; display: none; flex-direction: column; justify-content: space-between;
+      padding: calc(20px + var(--sat)) 20px calc(20px + var(--sab));
+      display: none; flex-direction: column; justify-content: space-between;
       border-left: 1px solid var(--line); border-right: 1px solid var(--line);
     }
     .sheet.open { display: flex; }
     .sheet-cover-box {
       width: 100%; max-width: 380px; aspect-ratio: 16 / 10; margin: 0 auto;
       background: var(--card-dark); border: 1.5px solid var(--accent);
-      border-radius: 48px 48px 18px 18px; overflow: hidden; position: relative;
+      border-radius: 48px 48px 18px 18px; overflow: hidden; position: relative; box-shadow: var(--shadow-app);
     }
-    .sheet-cover {
-      width: 100%; height: 100%; object-fit: cover; object-position: center 42%;
-      transform: scale(1.36); display: block;
-    }
+    .sheet-cover { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; transform: scale(1.36); display: block; }
     .track-meta { border-bottom: 1px solid var(--ink-line); padding-bottom: 10px; }
     .track-meta h2 { font-family: 'Amiri', serif; font-size: 1.58rem; font-weight: 700; }
     .track-meta p { color: var(--muted); font-size: .88rem; }
 
     .controls { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
-    .ctrl-btn {
-      width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 12px;
-      background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; position: relative;
-    }
+    .ctrl-btn { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; position: relative; }
     .ctrl-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-    .ctrl-btn.step-box {
-      width: 48px; height: 48px;
-      border-radius: 14px;
-      border: 1.5px solid var(--line);
-      background: var(--surface-2);
-      color: var(--ink);
-      transition: transform .08s ease, border-color .14s ease, background-color .14s ease;
-    }
-    .ctrl-btn.step-box:active { transform: scale(.94); border-color: var(--accent); }
+    .ctrl-btn.step-box { width: 48px; height: 48px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); }
     .ctrl-btn.step-box svg { width: 18px; height: 18px; display: block; }
     .repeat-badge { position: absolute; top: 2px; right: 4px; font-size: .62rem; font-weight: 800; display: none; }
     .ctrl-btn.repeat-one .repeat-badge { display: block; }
-    #playPauseBtn {
-      width: 62px; height: 62px; border: 1.5px solid var(--accent);
-      border-radius: 50% 50% 14px 14px; background: var(--accent); color: var(--bg);
-      display: grid; place-items: center; cursor: pointer; font-size: 1.22rem;
-    }
+    #playPauseBtn { width: 62px; height: 62px; border: 1.5px solid var(--accent); border-radius: 50% 50% 14px 14px; background: var(--accent); color: var(--bg); display: grid; place-items: center; cursor: pointer; font-size: 1.22rem; }
     #progress-bar {
-      -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 999px;
-      cursor: pointer; margin-top: 16px; outline: none;
+      -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 999px; cursor: pointer; margin-top: 16px; outline: none;
       background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct), var(--ink-line) var(--pct), var(--ink-line) 100%);
     }
-    body[dir="rtl"] #progress-bar {
-      background: linear-gradient(to left, var(--accent) 0%, var(--accent) var(--pct), var(--ink-line) var(--pct), var(--ink-line) 100%);
-    }
-    #progress-bar::-webkit-slider-thumb {
-      -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%;
-      background: var(--accent); border: 2px solid var(--bg);
-    }
+    body[dir="rtl"] #progress-bar { background: linear-gradient(to left, var(--accent) 0%, var(--accent) var(--pct), var(--ink-line) var(--pct), var(--ink-line) 100%); }
+    #progress-bar::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
     .time-flex { display: flex; justify-content: space-between; font-size: .76rem; color: var(--muted); margin-top: 8px; }
     .status-note { margin-top: 8px; font-size: .76rem; color: var(--accent); text-align: center; min-height: 1.2em; }
     .audio-hidden { display: none; }
@@ -406,12 +436,31 @@
 </head>
 <body>
   <div id="splash" aria-hidden="false">
-    <svg class="splash-svg" viewBox="0 0 170 96" aria-hidden="true">
-      <path class="splash-arc" d="M 16 88 A 69 69 0 0 1 154 88" />
-    </svg>
+    <div class="splash-badge">
+      <svg class="splash-svg" viewBox="0 0 170 96" aria-hidden="true">
+        <path class="splash-arc" d="M 16 88 A 69 69 0 0 1 154 88" />
+      </svg>
+      <div class="splash-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
     <div class="splash-name" id="splash-name">نَبْر</div>
-    <div class="splash-bar"></div>
-    <div class="splash-sub">باسم الكربلائي · NABR</div>
+    <div class="splash-sub">باسم الكربلائي · NABR APP</div>
+    <div class="splash-loader" aria-hidden="true"><span></span></div>
+  </div>
+
+  <!-- تنبيه إضافة قصيدة جديدة -->
+  <div class="new-modal-backdrop" id="new-modal" role="dialog" aria-modal="true" aria-labelledby="new-modal-title">
+    <div class="new-modal">
+      <div class="new-badge"><i class="fa-solid fa-sparkles"></i><span data-i18n="newTrackAlert">تمت إضافة قصيدة جديدة</span></div>
+      <div class="new-cover-wrap">
+        <img id="new-modal-cover" alt="دهري ذبني" />
+      </div>
+      <h3 id="new-modal-title">دهري ذبني</h3>
+      <p id="new-modal-artist">باسم الكربلائي وحمزة الصغير</p>
+      <div class="new-modal-actions">
+        <button class="new-play-btn" id="new-modal-play" type="button"><i class="fa-solid fa-play"></i> <span data-i18n="listenNow">استمع الآن</span></button>
+        <button class="new-close-btn" id="new-modal-close" type="button" data-i18n="later">لاحقاً</button>
+      </div>
+    </div>
   </div>
 
   <div class="menu-backdrop" id="menu-backdrop"></div>
@@ -436,6 +485,17 @@
     </header>
 
     <main class="view active" id="view-home">
+      <div class="install-banner" id="install-banner" role="region" aria-label="تثبيت التطبيق">
+        <div class="install-copy">
+          <strong id="install-title">ثبّت تطبيق نَبْر على جهازك</strong>
+          <span id="install-desc">تجربة كاملة بدون شريط متصفح ووصول أسرع.</span>
+        </div>
+        <div class="install-actions">
+          <button class="install-cta" id="install-cta" type="button">تثبيت</button>
+          <button class="install-close" id="install-close" type="button" aria-label="إغلاق">✕</button>
+        </div>
+      </div>
+
       <div class="hero-card">
         <div class="hero-cover-wrap">
           <img class="hero-cover" id="hero-cover" alt="" />
@@ -473,8 +533,8 @@
           <img id="mini-cover" alt="" />
         </div>
         <div class="mini-info">
-          <div class="mini-title" id="mini-title">قارورة</div>
-          <div class="mini-artist" id="mini-artist">الرادود باسم الكربلائي</div>
+          <div class="mini-title" id="mini-title">دهري ذبني</div>
+          <div class="mini-artist" id="mini-artist">باسم الكربلائي وحمزة الصغير</div>
         </div>
         <button class="play-arch" id="mini-play" type="button" aria-label="Play/Pause">
           <i class="fa-solid fa-play" id="mini-play-icon"></i>
@@ -511,8 +571,8 @@
 
     <div>
       <div class="track-meta">
-        <h2 id="sheet-title">قارورة</h2>
-        <p id="sheet-artist">الرادود باسم الكربلائي</p>
+        <h2 id="sheet-title">دهري ذبني</h2>
+        <p id="sheet-artist">باسم الكربلائي وحمزة الصغير</p>
       </div>
 
       <audio id="audio" class="audio-hidden" preload="auto" playsinline aria-hidden="true"></audio>
@@ -556,15 +616,15 @@
         navHome: "الرئيسية", navSearch: "البحث", navLib: "مكتبتي",
         nowPlaying: "يُشغّل الآن", searchPh: "ابحث عن قصيدة أو رادود...", langBtn: "EN",
         heardBefore: "تم الاستماع من قبل",
+        newBadge: "جديد",
+        newTrackAlert: "تمت إضافة قصيدة جديدة",
+        listenNow: "استمع الآن",
+        later: "لاحقاً",
         darkToast: "الوضع الداكن", lightToast: "الوضع الفاتح",
-        repeatOff: "تكرار القائمة: متوقف",
-        repeatAll: "تكرار القائمة: مفعّل",
-        repeatOne: "تكرار المقطع الحالي",
-        offlineReady: "تم تفعيل كاش الأوفلاين",
-        offlineHint: "وضع أوفلاين: المقاطع المخزنة فقط",
+        repeatOff: "تكرار القائمة: متوقف", repeatAll: "تكرار القائمة: مفعّل", repeatOne: "تكرار المقطع الحالي",
+        offlineReady: "تم تفعيل كاش الأوفلاين", offlineHint: "وضع أوفلاين: المقاطع المخزنة فقط",
         emptySearch: "لا توجد نتائج مطابقة.", emptyLib: "لا توجد قصائد في هذا الفلتر.",
-        playErr: "",
-        loadErr: ""
+        installIosDesc: "من Safari اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية»."
       },
       en: {
         app: "Nabr", featured: "Nabr Picks", featuredSub: "Fixed audio library · Basim Al-Karbalaei",
@@ -572,15 +632,15 @@
         navHome: "Home", navSearch: "Search", navLib: "Library",
         nowPlaying: "Now Playing", searchPh: "Search track or artist...", langBtn: "عربي",
         heardBefore: "Listened before",
+        newBadge: "NEW",
+        newTrackAlert: "New track added",
+        listenNow: "Listen Now",
+        later: "Later",
         darkToast: "Dark mode", lightToast: "Light mode",
-        repeatOff: "Playlist repeat: off",
-        repeatAll: "Playlist repeat: all",
-        repeatOne: "Repeat current track",
-        offlineReady: "Offline cache enabled",
-        offlineHint: "Offline mode: cached tracks only",
+        repeatOff: "Playlist repeat: off", repeatAll: "Playlist repeat: all", repeatOne: "Repeat current track",
+        offlineReady: "Offline cache enabled", offlineHint: "Offline mode: cached tracks only",
         emptySearch: "No matching tracks found.", emptyLib: "No tracks in this filter.",
-        playErr: "",
-        loadErr: ""
+        installIosDesc: "In Safari, tap Share then «Add to Home Screen»."
       }
     };
 
@@ -591,7 +651,10 @@
       `${REPO_BASE}/${slug}.m4a`
     ];
 
+    const NEW_TRACK_ID = "dahri-thabni";
+
     const TRACKS = [
+      { id: "dahri-thabni", title: "دهري ذبني", artist: "باسم الكربلائي وحمزة الصغير", durationSec: null, cover: YT_COVER("UjAnQyypvWE"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("dahri-thabni"), defaultFav: false, isNew: true },
       { id: "qaroura", title: "قارورة", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("7wQ4MwAPrBg"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("qaroura"), defaultFav: true },
       { id: "khattar-ijani", title: "خطار إجاني", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("z-2I38vAZ5c"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("khattar-ijani"), defaultFav: false },
       { id: "athkar-annahu", title: "أذكر أنه", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("lEpjmFom2eA"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("athkar-annahu"), defaultFav: false },
@@ -603,79 +666,35 @@
       { id: "kul-shi-rah", title: "كل شي راح", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("1zah-AMTRVE"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("kul-shi-rah"), defaultFav: false }
     ];
 
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-    }
-    function normalizeAr(str) {
-      return String(str ?? "")
-        .toLowerCase()
-        .replace(/[\u064B-\u065F\u0670]/g, "")
-        .replace(/[إأآا]/g, "ا")
-        .replace(/ى/g, "ي")
-        .replace(/ة/g, "ه")
-        .trim();
-    }
-    function safeGetStorage(key) {
-      try { return localStorage.getItem(key); } catch { return null; }
-    }
-    function safeSetStorage(key, value) {
-      try { localStorage.setItem(key, value); } catch {}
-    }
-    function safeRemoveStorage(key) {
-      try { localStorage.removeItem(key); } catch {}
-    }
-    function migrateStorageKey(newKey, oldKey) {
-      const existing = safeGetStorage(newKey);
-      if (existing !== null) return existing;
-      const legacy = safeGetStorage(oldKey);
-      if (legacy !== null) { safeSetStorage(newKey, legacy); safeRemoveStorage(oldKey); }
-      return legacy;
-    }
+    function escapeHtml(str) { return String(str ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+    function normalizeAr(str) { return String(str ?? "").toLowerCase().replace(/[\u064B-\u065F\u0670]/g, "").replace(/[إأآا]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim(); }
+    function safeGetStorage(k) { try { return localStorage.getItem(k); } catch { return null; } }
+    function safeSetStorage(k, v) { try { localStorage.setItem(k, v); } catch {} }
+    function safeRemoveStorage(k) { try { localStorage.removeItem(k); } catch {} }
+    function migrateStorageKey(n, o) { const e = safeGetStorage(n); if (e !== null) return e; const l = safeGetStorage(o); if (l !== null) { safeSetStorage(n, l); safeRemoveStorage(o); } return l; }
 
     let lang = migrateStorageKey("nabr_lang", "saafa_lang") || "ar";
     let theme = safeGetStorage("nabr_theme") || "light";
-    let favIds;
-    try { favIds = JSON.parse(migrateStorageKey("nabr_favs", "saafa_favs") || "null"); } catch { favIds = null; }
+    let favIds; try { favIds = JSON.parse(migrateStorageKey("nabr_favs", "saafa_favs") || "null"); } catch { favIds = null; }
     if (!Array.isArray(favIds)) favIds = TRACKS.filter(t => t.defaultFav).map(t => t.id);
-
-    let heardIds;
-    try { heardIds = JSON.parse(migrateStorageKey("nabr_heard", "saafa_heard") || "[]"); } catch { heardIds = []; }
+    let heardIds; try { heardIds = JSON.parse(migrateStorageKey("nabr_heard", "saafa_heard") || "[]"); } catch { heardIds = []; }
     if (!Array.isArray(heardIds)) heardIds = [];
 
     let index = 0, prevPlayingIndex = -1, sourceIdx = 0, lastError = "", libFilter = "all", toastTimer = null;
     let shuffleMode = migrateStorageKey("nabr_shuffle", "saafa_shuffle") === "1";
     let repeatMode = Number(migrateStorageKey("nabr_repeat", "saafa_repeat") ?? "0");
-    let lastMetaTrackId = null;
-    let lastUiTrackId = null;
-    let playSessionId = 0;
-    let lastPosSyncAt = 0;
-    let preloadTimer = null;
-    let mediaHeartbeatTimer = null;
+    let lastMetaTrackId = null, lastUiTrackId = null, playSessionId = 0, lastPosSyncAt = 0, preloadTimer = null, mediaHeartbeatTimer = null;
+    let deferredInstallPrompt = null;
 
     const audio = document.getElementById("audio");
     const preloadAudio = document.createElement("audio");
-    preloadAudio.preload = "auto";
-    preloadAudio.playsInline = true;
-    preloadAudio.hidden = true;
-    preloadAudio.className = "audio-hidden";
-    let preloadTrackIdx = -1;
-    let preloadSourceIdx = 0;
-    let preloadGen = 0;
+    preloadAudio.preload = "auto"; preloadAudio.playsInline = true; preloadAudio.hidden = true; preloadAudio.className = "audio-hidden";
+    let preloadTrackIdx = -1, preloadSourceIdx = 0, preloadGen = 0;
 
     preloadAudio.addEventListener("error", () => {
-      const gen = preloadGen;
-      const track = TRACKS[preloadTrackIdx];
-      const sources = track?.sources || [];
-      if (preloadSourceIdx + 1 < sources.length) {
-        preloadSourceIdx += 1;
-        preloadAudio.src = sources[preloadSourceIdx];
-        preloadAudio.load();
-        return;
-      }
-      if (gen === preloadGen) {
-        preloadAudio.removeAttribute("src");
-        preloadAudio.load();
-      }
+      const gen = preloadGen, track = TRACKS[preloadTrackIdx], sources = track?.sources || [];
+      if (preloadSourceIdx + 1 < sources.length) { preloadSourceIdx += 1; preloadAudio.src = sources[preloadSourceIdx]; preloadAudio.load(); return; }
+      if (gen === preloadGen) { preloadAudio.removeAttribute("src"); preloadAudio.load(); }
     });
 
     const progressBar = document.getElementById("progress-bar");
@@ -693,8 +712,7 @@
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg; el.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 1500);
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 1500);
     }
 
     function applyTheme(notify = false) {
@@ -710,8 +728,7 @@
 
     function setMenuOpen(open) {
       if (!moreMenu.children.length) open = false;
-      moreMenu.classList.toggle("open", open);
-      menuBackdrop.classList.toggle("open", open);
+      moreMenu.classList.toggle("open", open); menuBackdrop.classList.toggle("open", open);
       moreBtn.setAttribute("aria-expanded", String(open));
     }
 
@@ -720,47 +737,17 @@
       const targetSrc = src || fallback || SVG_FALLBACK_COVER;
       if (img.dataset.appliedSrc === targetSrc) return;
       img.dataset.appliedSrc = targetSrc;
-      img.onerror = () => {
-        img.onerror = null;
-        const fb = fallback || SVG_FALLBACK_COVER;
-        img.dataset.appliedSrc = fb;
-        img.src = fb;
-      };
+      img.onerror = () => { img.onerror = null; const fb = fallback || SVG_FALLBACK_COVER; img.dataset.appliedSrc = fb; img.src = fb; };
       img.src = targetSrc;
     }
 
     function isFav(id) { return favIds.includes(id); }
     function isHeard(id) { return heardIds.includes(id); }
-
-    function syncFavButtons(id) {
-      const active = isFav(id);
-      document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(btn => btn.classList.toggle("fav", active));
-      if (TRACKS[index]?.id === id) sheetFavBtn.classList.toggle("fav-active", active);
-    }
-
-    function syncHeardBadge(id) {
-      const active = isHeard(id);
-      document.querySelectorAll(`.heard-badge[data-heard="${CSS.escape(id)}"]`).forEach(b => b.classList.toggle("show", active));
-    }
-
-    function toggleFav(id) {
-      favIds = isFav(id) ? favIds.filter(x => x !== id) : [...favIds, id];
-      safeSetStorage("nabr_favs", JSON.stringify(favIds));
-      if (libFilter === "fav") renderLibraryGrid();
-      syncFavButtons(id);
-    }
-
-    function markHeard(id) {
-      if (!id || isHeard(id)) return;
-      heardIds.push(id);
-      safeSetStorage("nabr_heard", JSON.stringify(heardIds));
-      syncHeardBadge(id);
-    }
-
-    function fmt(s) {
-      if (!s || Number.isNaN(s) || !Number.isFinite(s)) return "00:00";
-      return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}`;
-    }
+    function syncFavButtons(id) { const a = isFav(id); document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(b => b.classList.toggle("fav", a)); if (TRACKS[index]?.id === id) sheetFavBtn.classList.toggle("fav-active", a); }
+    function syncHeardBadge(id) { const a = isHeard(id); document.querySelectorAll(`.heard-badge[data-heard="${CSS.escape(id)}"]`).forEach(b => b.classList.toggle("show", a)); }
+    function toggleFav(id) { favIds = isFav(id) ? favIds.filter(x => x !== id) : [...favIds, id]; safeSetStorage("nabr_favs", JSON.stringify(favIds)); if (libFilter === "fav") renderLibraryGrid(); syncFavButtons(id); }
+    function markHeard(id) { if (!id || isHeard(id)) return; heardIds.push(id); safeSetStorage("nabr_heard", JSON.stringify(heardIds)); syncHeardBadge(id); }
+    function fmt(s) { if (!s || Number.isNaN(s) || !Number.isFinite(s)) return "00:00"; return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}`; }
 
     function initMediaSession() {
       if (!("mediaSession" in navigator)) return;
@@ -769,203 +756,88 @@
         navigator.mediaSession.setActionHandler("pause", () => togglePlay());
         navigator.mediaSession.setActionHandler("previoustrack", () => playTrack(getNextIndex(-1), true));
         navigator.mediaSession.setActionHandler("nexttrack", () => playTrack(getNextIndex(1), true));
-        navigator.mediaSession.setActionHandler("seekbackward", (d) => {
-          const offset = (d && typeof d.seekOffset === "number") ? d.seekOffset : 10;
-          if (Number.isFinite(audio.currentTime)) audio.currentTime = Math.max(0, audio.currentTime - offset);
-        });
-        navigator.mediaSession.setActionHandler("seekforward", (d) => {
-          const offset = (d && typeof d.seekOffset === "number") ? d.seekOffset : 10;
-          if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, (audio.currentTime || 0) + offset);
-        });
-        navigator.mediaSession.setActionHandler("seekto", (d) => {
-          if (typeof d.seekTime === "number" && Number.isFinite(d.seekTime)) audio.currentTime = d.seekTime;
-        });
-        navigator.mediaSession.setActionHandler("stop", () => {
-          clearPreload();
-          audio.pause();
-          audio.currentTime = 0;
-          syncPlayerUI("paused");
-        });
+        navigator.mediaSession.setActionHandler("seekbackward", (d) => { const o = (d && typeof d.seekOffset === "number") ? d.seekOffset : 10; if (Number.isFinite(audio.currentTime)) audio.currentTime = Math.max(0, audio.currentTime - o); });
+        navigator.mediaSession.setActionHandler("seekforward", (d) => { const o = (d && typeof d.seekOffset === "number") ? d.seekOffset : 10; if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, (audio.currentTime || 0) + o); });
+        navigator.mediaSession.setActionHandler("seekto", (d) => { if (typeof d.seekTime === "number" && Number.isFinite(d.seekTime)) audio.currentTime = d.seekTime; });
+        navigator.mediaSession.setActionHandler("stop", () => { clearPreload(); audio.pause(); audio.currentTime = 0; syncPlayerUI("paused"); });
       } catch {}
     }
 
-    function syncMediaPlaybackState(forceState) {
-      if (!("mediaSession" in navigator)) return;
-      try {
-        navigator.mediaSession.playbackState = forceState || (audio.paused ? "paused" : "playing");
-      } catch {}
-    }
-
-    function applyMediaPositionState() {
-      if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession && Number.isFinite(audio.duration) && audio.duration > 0) {
-        try {
-          navigator.mediaSession.setPositionState({
-            duration: audio.duration,
-            playbackRate: audio.playbackRate || 1,
-            position: Math.min(audio.currentTime || 0, audio.duration)
-          });
-        } catch {}
-      }
-    }
-
-    function syncMediaPositionState(force = false) {
-      const now = Date.now();
-      if (!force && now - lastPosSyncAt < 1000) return;
-      lastPosSyncAt = now;
-      applyMediaPositionState();
-    }
-
-    function startMediaHeartbeat() {
-      clearInterval(mediaHeartbeatTimer);
-      mediaHeartbeatTimer = setInterval(() => {
-        if (audio.paused) return;
-        syncMediaPlaybackState("playing");
-        syncMediaPositionState(true);
-      }, 1500);
-    }
-
-    function stopMediaHeartbeat() {
-      clearInterval(mediaHeartbeatTimer);
-      mediaHeartbeatTimer = null;
-    }
-
+    function syncMediaPlaybackState(forceState) { if (!("mediaSession" in navigator)) return; try { navigator.mediaSession.playbackState = forceState || (audio.paused ? "paused" : "playing"); } catch {} }
+    function applyMediaPositionState() { if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession && Number.isFinite(audio.duration) && audio.duration > 0) { try { navigator.mediaSession.setPositionState({ duration: audio.duration, playbackRate: audio.playbackRate || 1, position: Math.min(audio.currentTime || 0, audio.duration) }); } catch {} } }
+    function syncMediaPositionState(force = false) { const now = Date.now(); if (!force && now - lastPosSyncAt < 1000) return; lastPosSyncAt = now; applyMediaPositionState(); }
+    function startMediaHeartbeat() { clearInterval(mediaHeartbeatTimer); mediaHeartbeatTimer = setInterval(() => { if (audio.paused) return; syncMediaPlaybackState("playing"); syncMediaPositionState(true); }, 1500); }
+    function stopMediaHeartbeat() { clearInterval(mediaHeartbeatTimer); mediaHeartbeatTimer = null; }
     function updateMediaMetadata(track) {
       if (!("mediaSession" in navigator) || !track) return;
       const artworkSrc = track.cover || track.fallbackCover || SVG_FALLBACK_COVER;
       try {
         if (lastMetaTrackId !== track.id) {
-          navigator.mediaSession.metadata = new MediaMetadata({
-            title: track.title,
-            artist: track.artist,
-            album: "نَبْر",
-            artwork: [{ src: artworkSrc, sizes: "512x512", type: "image/jpeg" }]
-          });
+          navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist, album: "نَبْر", artwork: [{ src: artworkSrc, sizes: "512x512", type: "image/jpeg" }] });
           lastMetaTrackId = track.id;
         }
-        syncMediaPlaybackState();
-        syncMediaPositionState(true);
+        syncMediaPlaybackState(); syncMediaPositionState(true);
       } catch {}
     }
 
     function applyLang() {
       const d = DICT[lang];
-      document.documentElement.lang = lang;
-      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-      document.body.dir = lang === "ar" ? "rtl" : "ltr";
+      document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; document.body.dir = lang === "ar" ? "rtl" : "ltr";
       document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = d[el.dataset.i18n]; });
       document.getElementById("lang-btn").textContent = d.langBtn;
       document.getElementById("search-input").placeholder = d.searchPh;
-      const splashName = document.getElementById("splash-name");
-      if (splashName) splashName.textContent = d.app;
+      const splashName = document.getElementById("splash-name"); if (splashName) splashName.textContent = d.app;
       safeSetStorage("nabr_lang", lang);
       document.querySelectorAll(".heard-text").forEach(el => { el.textContent = d.heardBefore; });
+      document.querySelectorAll(".new-chip").forEach(el => { el.textContent = d.newBadge; });
     }
 
     function buildRow(t) {
-      const d = DICT[lang];
-      const realIdx = TRACKS.indexOf(t);
-      const row = document.createElement("div");
-      row.className = "row" + (realIdx === index ? " playing" : "");
-      row.dataset.idx = realIdx;
-      const favClass = isFav(t.id) ? " fav" : "";
-      const heardClass = isHeard(t.id) ? " show" : "";
-      row.innerHTML = `
-        <div class="row-thumb"><img alt="" loading="lazy" /></div>
-        <div class="row-info">
-          <div class="row-title-wrap">
-            <span class="row-title">${escapeHtml(t.title)}</span>
-            <span class="heard-badge${heardClass}" data-heard="${escapeHtml(t.id)}">${SVG_CHECK}<span class="heard-text">${escapeHtml(d.heardBefore)}</span></span>
-          </div>
-          <div class="row-sub">${escapeHtml(t.artist)}</div>
-        </div>
-        <button class="icon-btn${favClass}" data-fav="${escapeHtml(t.id)}" type="button" aria-label="Favorite"><i class="fa-solid fa-star"></i></button>
-      `;
+      const d = DICT[lang], realIdx = TRACKS.indexOf(t);
+      const row = document.createElement("div"); row.className = "row" + (realIdx === index ? " playing" : ""); row.dataset.idx = realIdx;
+      const favClass = isFav(t.id) ? " fav" : "", heardClass = isHeard(t.id) ? " show" : "";
+      const newChip = t.isNew ? `<span class="new-chip">${escapeHtml(d.newBadge)}</span>` : "";
+      row.innerHTML = `<div class="row-thumb"><img alt="" loading="lazy" /></div><div class="row-info"><div class="row-title-wrap"><span class="row-title">${escapeHtml(t.title)}</span>${newChip}<span class="heard-badge${heardClass}" data-heard="${escapeHtml(t.id)}">${SVG_CHECK}<span class="heard-text">${escapeHtml(d.heardBefore)}</span></span></div><div class="row-sub">${escapeHtml(t.artist)}</div></div><button class="icon-btn${favClass}" data-fav="${escapeHtml(t.id)}" type="button" aria-label="Favorite"><i class="fa-solid fa-star"></i></button>`;
       setImgSourceCached(row.querySelector("img"), t.cover, t.fallbackCover);
-      row.onclick = (e) => {
-        const favBtn = e.target.closest("[data-fav]");
-        if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; }
-        playTrack(realIdx, true);
-      };
+      row.onclick = (e) => { const favBtn = e.target.closest("[data-fav]"); if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; } playTrack(realIdx, true); };
       return row;
     }
 
-    function renderHome() {
-      const homeEl = document.getElementById("home-list");
-      const frag = document.createDocumentFragment();
-      TRACKS.forEach(t => frag.appendChild(buildRow(t)));
-      homeEl.replaceChildren(frag);
-    }
-
+    function renderHome() { const el = document.getElementById("home-list"); const f = document.createDocumentFragment(); TRACKS.forEach(t => f.appendChild(buildRow(t))); el.replaceChildren(f); }
     function renderSearch() {
-      const d = DICT[lang];
-      const q = normalizeAr(document.getElementById("search-input").value);
-      const searchEl = document.getElementById("search-list");
+      const d = DICT[lang], q = normalizeAr(document.getElementById("search-input").value), el = document.getElementById("search-list");
       const matches = TRACKS.filter(t => !q || normalizeAr(t.title).includes(q) || normalizeAr(t.artist).includes(q));
-      if (!matches.length) {
-        searchEl.innerHTML = `<div class="empty-state">${escapeHtml(d.emptySearch)}</div>`;
-        return;
-      }
-      const frag = document.createDocumentFragment();
-      matches.forEach(t => frag.appendChild(buildRow(t)));
-      searchEl.replaceChildren(frag);
+      if (!matches.length) { el.innerHTML = `<div class="empty-state">${escapeHtml(d.emptySearch)}</div>`; return; }
+      const f = document.createDocumentFragment(); matches.forEach(t => f.appendChild(buildRow(t))); el.replaceChildren(f);
     }
-
-    function renderHomeAndSearch() {
-      renderHome();
-      renderSearch();
-    }
-
+    function renderHomeAndSearch() { renderHome(); renderSearch(); }
     function renderLibraryGrid() {
-      const d = DICT[lang];
-      const el = document.getElementById("lib-list");
-      const items = libFilter === "fav" ? TRACKS.filter(t => isFav(t.id)) : TRACKS;
-      if (!items.length) {
-        el.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${escapeHtml(d.emptyLib)}</div>`;
-        return;
-      }
-      const frag = document.createDocumentFragment();
+      const d = DICT[lang], el = document.getElementById("lib-list"), items = libFilter === "fav" ? TRACKS.filter(t => isFav(t.id)) : TRACKS;
+      if (!items.length) { el.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${escapeHtml(d.emptyLib)}</div>`; return; }
+      const f = document.createDocumentFragment();
       items.forEach(t => {
-        const realIdx = TRACKS.indexOf(t);
-        const card = document.createElement("div");
-        card.className = "shelf-card" + (realIdx === index ? " playing" : "");
-        card.dataset.idx = realIdx;
+        const realIdx = TRACKS.indexOf(t), card = document.createElement("div");
+        card.className = "shelf-card" + (realIdx === index ? " playing" : ""); card.dataset.idx = realIdx;
         const favClass = isFav(t.id) ? " fav" : "";
-        card.innerHTML = `
-          <div class="shelf-cover-wrap">
-            <img alt="" loading="lazy" />
-            <button class="shelf-fav${favClass}" data-fav="${escapeHtml(t.id)}" type="button" aria-label="Favorite"><i class="fa-solid fa-star" style="font-size:10px"></i></button>
-          </div>
-          <div class="shelf-meta">
-            <div class="shelf-title">${escapeHtml(t.title)}</div>
-            <div class="shelf-artist">${escapeHtml(t.artist)}</div>
-          </div>
-        `;
+        card.innerHTML = `<div class="shelf-cover-wrap"><img alt="" loading="lazy" /><button class="shelf-fav${favClass}" data-fav="${escapeHtml(t.id)}" type="button" aria-label="Favorite"><i class="fa-solid fa-star" style="font-size:10px"></i></button></div><div class="shelf-meta"><div class="shelf-title">${escapeHtml(t.title)}</div><div class="shelf-artist">${escapeHtml(t.artist)}</div></div>`;
         setImgSourceCached(card.querySelector("img"), t.cover, t.fallbackCover);
-        card.onclick = (e) => {
-          const favBtn = e.target.closest("[data-fav]");
-          if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; }
-          playTrack(realIdx, true);
-        };
-        frag.appendChild(card);
+        card.onclick = (e) => { const favBtn = e.target.closest("[data-fav]"); if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; } playTrack(realIdx, true); };
+        f.appendChild(card);
       });
-      el.replaceChildren(frag);
+      el.replaceChildren(f);
     }
 
     function updatePlayingHighlight() {
-      if (prevPlayingIndex !== -1 && prevPlayingIndex !== index) {
-        document.querySelectorAll(`[data-idx="${prevPlayingIndex}"]`).forEach(el => el.classList.remove("playing"));
-      }
+      if (prevPlayingIndex !== -1 && prevPlayingIndex !== index) document.querySelectorAll(`[data-idx="${prevPlayingIndex}"]`).forEach(el => el.classList.remove("playing"));
       document.querySelectorAll(`[data-idx="${index}"]`).forEach(el => el.classList.add("playing"));
       prevPlayingIndex = index;
-      const currentTrack = TRACKS[index];
-      if (currentTrack) sheetFavBtn.classList.toggle("fav-active", isFav(currentTrack.id));
+      const t = TRACKS[index]; if (t) sheetFavBtn.classList.toggle("fav-active", isFav(t.id));
     }
 
     function syncModesUI() {
       document.getElementById("shuffleBtn").classList.toggle("active", shuffleMode);
       const rp = document.getElementById("repeatBtn");
-      rp.classList.toggle("active", repeatMode > 0);
-      rp.classList.toggle("repeat-one", repeatMode === 2);
+      rp.classList.toggle("active", repeatMode > 0); rp.classList.toggle("repeat-one", repeatMode === 2);
       rp.setAttribute("aria-label", repeatMode === 2 ? DICT[lang].repeatOne : repeatMode === 1 ? DICT[lang].repeatAll : DICT[lang].repeatOff);
       rp.title = rp.getAttribute("aria-label");
     }
@@ -973,151 +845,66 @@
     function syncPlayerUI(forcePlaybackState) {
       const t = TRACKS[index]; if (!t) return;
       if (lastUiTrackId !== t.id) {
-        ["hero-cover","mini-cover","sheet-cover"].forEach(id => {
-          setImgSourceCached(document.getElementById(id), t.cover, t.fallbackCover);
-        });
+        ["hero-cover","mini-cover","sheet-cover"].forEach(id => setImgSourceCached(document.getElementById(id), t.cover, t.fallbackCover));
         document.getElementById("mini-title").textContent = document.getElementById("sheet-title").textContent = t.title;
         document.getElementById("mini-artist").textContent = document.getElementById("sheet-artist").textContent = t.artist;
-        lastUiTrackId = t.id;
-        queueMicrotask(() => updateMediaMetadata(t));
+        lastUiTrackId = t.id; queueMicrotask(() => updateMediaMetadata(t));
       }
       document.getElementById("status-note").textContent = lastError;
-
       const isPlaying = forcePlaybackState ? forcePlaybackState === "playing" : !audio.paused;
       const iconClass = isPlaying ? "fa-solid fa-pause" : "fa-solid fa-play";
       if (playPauseIconEl.className !== iconClass) playPauseIconEl.className = iconClass;
       if (miniPlayIconEl.className !== iconClass) miniPlayIconEl.className = iconClass;
-      updatePlayingHighlight();
-      syncMediaPlaybackState(forcePlaybackState);
+      updatePlayingHighlight(); syncMediaPlaybackState(forcePlaybackState);
     }
 
-    function resetProgressUI(track) {
-      miniBarEl.style.width = "0%";
-      progressBar.value = 0;
-      progressBar.style.setProperty("--pct", "0%");
-      tCurEl.textContent = "00:00";
-      tDurEl.textContent = track?.durationSec ? fmt(track.durationSec) : "00:00";
-    }
-
-    function getNextIndex(step = 1) {
-      if (TRACKS.length <= 1) return 0;
-      if (shuffleMode) { let rnd = Math.floor(Math.random() * TRACKS.length); return rnd === index ? (index + 1) % TRACKS.length : rnd; }
-      return (index + step + TRACKS.length) % TRACKS.length;
-    }
-
-    function clearPreload() {
-      clearTimeout(preloadTimer);
-      preloadTimer = null;
-      preloadGen += 1;
-      preloadTrackIdx = -1;
-      preloadSourceIdx = 0;
-      preloadAudio.removeAttribute("src");
-      preloadAudio.load();
-    }
+    function resetProgressUI(track) { miniBarEl.style.width = "0%"; progressBar.value = 0; progressBar.style.setProperty("--pct", "0%"); tCurEl.textContent = "00:00"; tDurEl.textContent = track?.durationSec ? fmt(track.durationSec) : "00:00"; }
+    function getNextIndex(step = 1) { if (TRACKS.length <= 1) return 0; if (shuffleMode) { let r = Math.floor(Math.random() * TRACKS.length); return r === index ? (index + 1) % TRACKS.length : r; } return (index + step + TRACKS.length) % TRACKS.length; }
+    function clearPreload() { clearTimeout(preloadTimer); preloadTimer = null; preloadGen += 1; preloadTrackIdx = -1; preloadSourceIdx = 0; preloadAudio.removeAttribute("src"); preloadAudio.load(); }
 
     function preloadNextTrack() {
       clearTimeout(preloadTimer);
-      if (shuffleMode || TRACKS.length <= 1) {
-        clearPreload();
-        return;
-      }
-      const nextIdx = (index + 1) % TRACKS.length;
-      const nextTrack = TRACKS[nextIdx];
-      const nextSrc = nextTrack?.sources?.[0];
-      if (!nextSrc) return;
-      if (preloadTrackIdx === nextIdx && preloadAudio.src === nextSrc) return;
-      preloadTimer = setTimeout(() => {
-        if (shuffleMode || audio.paused) return;
-        preloadGen += 1;
-        preloadTrackIdx = nextIdx;
-        preloadSourceIdx = 0;
-        preloadAudio.src = nextSrc;
-        preloadAudio.load();
-      }, 400);
+      if (shuffleMode || TRACKS.length <= 1) { clearPreload(); return; }
+      const nextIdx = (index + 1) % TRACKS.length, nextSrc = TRACKS[nextIdx]?.sources?.[0];
+      if (!nextSrc || (preloadTrackIdx === nextIdx && preloadAudio.src === nextSrc)) return;
+      preloadTimer = setTimeout(() => { if (shuffleMode || audio.paused) return; preloadGen += 1; preloadTrackIdx = nextIdx; preloadSourceIdx = 0; preloadAudio.src = nextSrc; preloadAudio.load(); }, 400);
     }
 
     function startAudioPlay(id, sessionId) {
-      const playPromise = audio.play();
-      if (!playPromise || typeof playPromise.then !== "function") return;
-      playPromise.then(() => {
-        if (sessionId !== playSessionId) return;
-        lastError = "";
-        markHeard(id);
-        syncPlayerUI("playing");
-        syncMediaPositionState(true);
-        startMediaHeartbeat();
-        preloadNextTrack();
-      }).catch(() => {
-        if (sessionId !== playSessionId) return;
-        lastError = !navigator.onLine ? DICT[lang].offlineHint : "";
-        syncPlayerUI("paused");
-      });
+      const p = audio.play();
+      if (!p || typeof p.then !== "function") return;
+      p.then(() => { if (sessionId !== playSessionId) return; lastError = ""; markHeard(id); syncPlayerUI("playing"); syncMediaPositionState(true); startMediaHeartbeat(); preloadNextTrack(); })
+       .catch(() => { if (sessionId !== playSessionId) return; lastError = !navigator.onLine ? DICT[lang].offlineHint : ""; syncPlayerUI("paused"); });
     }
 
     function playTrack(i, auto = true) {
-      playSessionId += 1;
-      const sessionId = playSessionId;
-      index = i; sourceIdx = 0; lastError = "";
-      lastPosSyncAt = 0;
-      clearPreload();
-      stopMediaHeartbeat();
+      playSessionId += 1; const sessionId = playSessionId;
+      index = i; sourceIdx = 0; lastError = ""; lastPosSyncAt = 0;
+      clearPreload(); stopMediaHeartbeat();
       const t = TRACKS[index];
-
-      // Optimistic instant UI update before network/audio work
-      resetProgressUI(t);
-      syncPlayerUI(auto ? "playing" : "paused");
+      resetProgressUI(t); syncPlayerUI(auto ? "playing" : "paused");
       if (auto) markHeard(t.id);
-
-      audio.src = t.sources[0];
-      audio.load();
+      audio.src = t.sources[0]; audio.load();
       if (auto) startAudioPlay(t.id, sessionId);
     }
 
     function togglePlay() {
       if (!audio.src) return playTrack(index, true);
-      if (audio.paused) {
-        syncPlayerUI("playing");
-        startAudioPlay(TRACKS[index].id, playSessionId);
-      } else {
-        clearPreload();
-        stopMediaHeartbeat();
-        audio.pause();
-        syncPlayerUI("paused");
-      }
+      if (audio.paused) { syncPlayerUI("playing"); startAudioPlay(TRACKS[index].id, playSessionId); }
+      else { clearPreload(); stopMediaHeartbeat(); audio.pause(); syncPlayerUI("paused"); }
     }
 
-    function syncDurationFromAudio() {
-      const t = TRACKS[index];
-      if (audio.duration && Number.isFinite(audio.duration)) {
-        tDurEl.textContent = fmt(audio.duration);
-        syncMediaPositionState(true);
-      } else if (t?.durationSec) {
-        tDurEl.textContent = fmt(t.durationSec);
-      }
-    }
+    function syncDurationFromAudio() { const t = TRACKS[index]; if (audio.duration && Number.isFinite(audio.duration)) { tDurEl.textContent = fmt(audio.duration); syncMediaPositionState(true); } else if (t?.durationSec) { tDurEl.textContent = fmt(t.durationSec); } }
 
-    audio.addEventListener("loadedmetadata", () => {
-      syncDurationFromAudio();
-      syncPlayerUI();
-    });
+    audio.addEventListener("loadedmetadata", () => { syncDurationFromAudio(); syncPlayerUI(); });
     audio.addEventListener("durationchange", syncDurationFromAudio);
     audio.addEventListener("canplay", () => { lastError = ""; syncDurationFromAudio(); });
     audio.addEventListener("play", () => { markHeard(TRACKS[index].id); syncPlayerUI("playing"); syncMediaPositionState(true); startMediaHeartbeat(); preloadNextTrack(); });
     audio.addEventListener("pause", () => { clearPreload(); stopMediaHeartbeat(); syncPlayerUI("paused"); syncMediaPositionState(true); });
     audio.addEventListener("error", () => {
-      const sessionId = playSessionId;
-      const list = TRACKS[index]?.sources || [];
-      if (sourceIdx + 1 < list.length) {
-        sourceIdx += 1;
-        audio.src = list[sourceIdx];
-        audio.load();
-        startAudioPlay(TRACKS[index].id, sessionId);
-        return;
-      }
-      lastError = !navigator.onLine ? DICT[lang].offlineHint : "";
-      resetProgressUI(TRACKS[index]);
-      stopMediaHeartbeat();
-      syncPlayerUI("paused");
+      const sessionId = playSessionId, list = TRACKS[index]?.sources || [];
+      if (sourceIdx + 1 < list.length) { sourceIdx += 1; audio.src = list[sourceIdx]; audio.load(); startAudioPlay(TRACKS[index].id, sessionId); return; }
+      lastError = !navigator.onLine ? DICT[lang].offlineHint : ""; resetProgressUI(TRACKS[index]); stopMediaHeartbeat(); syncPlayerUI("paused");
     });
     audio.addEventListener("ended", () => {
       stopMediaHeartbeat();
@@ -1130,138 +917,156 @@
       const dur = audio.duration && Number.isFinite(audio.duration) ? audio.duration : TRACKS[index]?.durationSec;
       if (!dur) return;
       const pct = Math.min(100, Math.max(0, (audio.currentTime / dur) * 100));
-      miniBarEl.style.width = pct + "%";
-      progressBar.value = pct; progressBar.style.setProperty("--pct", pct + "%");
-      tCurEl.textContent = fmt(audio.currentTime);
-      tDurEl.textContent = fmt(dur);
-      if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession && Number.isFinite(audio.duration) && audio.duration > 0) {
-        try {
-          navigator.mediaSession.setPositionState({
-            duration: audio.duration,
-            playbackRate: audio.playbackRate || 1,
-            position: Math.min(audio.currentTime || 0, audio.duration)
-          });
-        } catch {}
-      }
+      miniBarEl.style.width = pct + "%"; progressBar.value = pct; progressBar.style.setProperty("--pct", pct + "%");
+      tCurEl.textContent = fmt(audio.currentTime); tDurEl.textContent = fmt(dur);
+      applyMediaPositionState();
     });
 
     progressBar.addEventListener("input", e => {
-      const pct = Number(e.target.value);
-      progressBar.style.setProperty("--pct", pct + "%");
+      const pct = Number(e.target.value); progressBar.style.setProperty("--pct", pct + "%");
       const dur = audio.duration && Number.isFinite(audio.duration) ? audio.duration : TRACKS[index]?.durationSec;
-      if (dur && audio.duration) {
-        audio.currentTime = (pct / 100) * audio.duration;
-        syncMediaPositionState(true);
-      }
+      if (dur && audio.duration) { audio.currentTime = (pct / 100) * audio.duration; syncMediaPositionState(true); }
     });
 
     moreBtn.onclick = (e) => { e.stopPropagation(); setMenuOpen(!moreMenu.classList.contains("open")); };
     menuBackdrop.onclick = () => setMenuOpen(false);
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
+      if (document.getElementById("new-modal").classList.contains("open")) { document.getElementById("new-modal").classList.remove("open"); return; }
       if (moreMenu.classList.contains("open")) { setMenuOpen(false); return; }
       if (sheetEl.classList.contains("open")) sheetEl.classList.remove("open");
     });
-
-    document.getElementById("theme-btn").onclick = () => {
-      theme = theme === "dark" ? "light" : "dark";
-      applyTheme(true);
-    };
-
-    document.getElementById("shuffleBtn").onclick = () => {
-      shuffleMode = !shuffleMode;
-      safeSetStorage("nabr_shuffle", shuffleMode ? "1" : "0");
-      syncModesUI();
-      if (shuffleMode) clearPreload();
-      else preloadNextTrack();
-    };
-    document.getElementById("repeatBtn").onclick = () => {
-      repeatMode = (repeatMode + 1) % 3;
-      safeSetStorage("nabr_repeat", String(repeatMode));
-      lastMetaTrackId = null;
-      syncModesUI();
-      updateMediaMetadata(TRACKS[index]);
-      showToast(repeatMode === 2 ? DICT[lang].repeatOne : repeatMode === 1 ? DICT[lang].repeatAll : DICT[lang].repeatOff);
-    };
+    document.getElementById("theme-btn").onclick = () => { theme = theme === "dark" ? "light" : "dark"; applyTheme(true); };
+    document.getElementById("shuffleBtn").onclick = () => { shuffleMode = !shuffleMode; safeSetStorage("nabr_shuffle", shuffleMode ? "1" : "0"); syncModesUI(); if (shuffleMode) clearPreload(); else preloadNextTrack(); };
+    document.getElementById("repeatBtn").onclick = () => { repeatMode = (repeatMode + 1) % 3; safeSetStorage("nabr_repeat", String(repeatMode)); lastMetaTrackId = null; syncModesUI(); updateMediaMetadata(TRACKS[index]); showToast(repeatMode === 2 ? DICT[lang].repeatOne : repeatMode === 1 ? DICT[lang].repeatAll : DICT[lang].repeatOff); };
     document.getElementById("mini-play").onclick = (e) => { e.stopPropagation(); togglePlay(); };
     document.getElementById("playPauseBtn").onclick = togglePlay;
     document.getElementById("prevBtn").onclick = () => playTrack(getNextIndex(-1), true);
     document.getElementById("nextBtn").onclick = () => playTrack(getNextIndex(1), true);
     sheetFavBtn.onclick = () => toggleFav(TRACKS[index].id);
-
     document.getElementById("filter-all").onclick = () => { libFilter = "all"; document.getElementById("filter-all").classList.add("active"); document.getElementById("filter-fav").classList.remove("active"); renderLibraryGrid(); };
     document.getElementById("filter-fav").onclick = () => { libFilter = "fav"; document.getElementById("filter-fav").classList.add("active"); document.getElementById("filter-all").classList.remove("active"); renderLibraryGrid(); };
-
     document.getElementById("open-sheet").onclick = () => { syncPlayerUI(); sheetEl.classList.add("open"); };
     document.getElementById("close-sheet").onclick = () => sheetEl.classList.remove("open");
-
-    document.querySelectorAll(".nav button").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-        document.getElementById(btn.dataset.view).classList.add("active");
-      };
-    });
-
+    document.querySelectorAll(".nav button").forEach(btn => { btn.onclick = () => { document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active")); btn.classList.add("active"); document.querySelectorAll(".view").forEach(v => v.classList.remove("active")); document.getElementById(btn.dataset.view).classList.add("active"); }; });
     document.getElementById("search-input").addEventListener("input", renderSearch);
     document.getElementById("lang-btn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); lastUiTrackId = null; syncPlayerUI(); };
 
-    function registerInlineServiceWorker() {
-      if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
-      const swCode = `
-        const CACHE_NAME = "nabr-cache-v1";
-        self.addEventListener("install", (event) => {
-          event.waitUntil(self.skipWaiting());
-        });
-        self.addEventListener("activate", (event) => {
-          event.waitUntil(
-            caches.keys().then((keys) =>
-              Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-            ).then(() => self.clients.claim())
-          );
-        });
-        self.addEventListener("fetch", (event) => {
-          const req = event.request;
-          if (req.method !== "GET") return;
-          const url = new URL(req.url);
-          const isAudioOrCover =
-            url.hostname === "raw.githubusercontent.com" ||
-            url.hostname === "img.youtube.com" ||
-            url.hostname === "cdnjs.cloudflare.com";
-          if (!isAudioOrCover) return;
-          event.respondWith(
-            caches.match(req).then((cached) => {
-              const networkFetch = fetch(req).then((res) => {
-                if (res && (res.ok || res.type === "opaque")) {
-                  const copy = res.clone();
-                  caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-                }
-                return res;
-              }).catch(() => cached);
-              return cached || networkFetch;
-            })
-          );
-        });
-      `;
-      try {
-        const blob = new Blob([swCode], { type: "application/javascript" });
-        const swUrl = URL.createObjectURL(blob);
-        navigator.serviceWorker.register(swUrl).then(() => {
-          if (!safeGetStorage("nabr_sw_notified")) {
-            safeSetStorage("nabr_sw_notified", "1");
-            showToast(DICT[lang].offlineReady);
-          }
-        }).catch(() => {});
-      } catch {}
+    /* New Track Modal */
+    function showNewTrackAnnouncement() {
+      const track = TRACKS.find(t => t.id === NEW_TRACK_ID);
+      if (!track) return;
+      const modal = document.getElementById("new-modal");
+      setImgSourceCached(document.getElementById("new-modal-cover"), track.cover, track.fallbackCover);
+      document.getElementById("new-modal-title").textContent = track.title;
+      document.getElementById("new-modal-artist").textContent = track.artist;
+      modal.classList.add("open");
     }
 
+    document.getElementById("new-modal-play").onclick = () => {
+      document.getElementById("new-modal").classList.remove("open");
+      const newIdx = TRACKS.findIndex(t => t.id === NEW_TRACK_ID);
+      if (newIdx !== -1) {
+        playTrack(newIdx, true);
+        sheetEl.classList.add("open");
+      }
+    };
+    document.getElementById("new-modal-close").onclick = () => {
+      document.getElementById("new-modal").classList.remove("open");
+    };
+    document.getElementById("new-modal").addEventListener("click", (e) => {
+      if (e.target.id === "new-modal") e.currentTarget.classList.remove("open");
+    });
+
+    /* PWA Manifest + Install Prompt */
+    function attachRuntimeManifest() {
+      const iconSvg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="120" fill="#14100c"/><path d="M96 360 A160 160 0 0 1 416 360" fill="none" stroke="#d97736" stroke-width="26" stroke-linecap="round"/><text x="256" y="295" text-anchor="middle" fill="#f3e8d8" font-family="serif" font-size="136" font-weight="700">نَبْر</text></svg>');
+      const manifest = {
+        name: "نَبْر | Nabr",
+        short_name: "نَبْر",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#120e0b",
+        theme_color: "#9a3412",
+        dir: "rtl",
+        lang: "ar",
+        icons: [{ src: `data:image/svg+xml,${iconSvg}`, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+      };
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+      document.head.appendChild(link);
+    }
+
+    function initInstallBanner() {
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      if (isStandalone || safeGetStorage("nabr_install_dismissed") === "1") return;
+      const banner = document.getElementById("install-banner");
+      const cta = document.getElementById("install-cta");
+      const close = document.getElementById("install-close");
+      const desc = document.getElementById("install-desc");
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+      if (isIos) {
+        desc.textContent = DICT[lang].installIosDesc;
+        cta.style.display = "none";
+        banner.classList.add("show");
+      }
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        cta.style.display = "";
+        banner.classList.add("show");
+      });
+      cta.onclick = async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice.catch(() => {});
+        deferredInstallPrompt = null;
+        banner.classList.remove("show");
+      };
+      close.onclick = () => {
+        safeSetStorage("nabr_install_dismissed", "1");
+        banner.classList.remove("show");
+      };
+    }
+
+    function registerServiceWorker() {
+      if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+      const swCode = `
+        const CACHE_NAME = "nabr-cache-v3";
+        self.addEventListener("install", (e) => e.waitUntil(self.skipWaiting()));
+        self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+        self.addEventListener("fetch", (e) => {
+          const req = e.request;
+          if (req.method !== "GET") return;
+          const url = new URL(req.url);
+          if (!["raw.githubusercontent.com","img.youtube.com","cdnjs.cloudflare.com"].includes(url.hostname)) return;
+          e.respondWith(caches.match(req).then(c => {
+            const net = fetch(req).then(r => { if (r && (r.ok || r.type === "opaque")) caches.open(CACHE_NAME).then(x => x.put(req, r.clone())).catch(() => {}); return r; }).catch(() => c);
+            return c || net;
+          }));
+        });
+      `;
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+        try {
+          const swUrl = URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }));
+          navigator.serviceWorker.register(swUrl).then(() => {
+            if (!safeGetStorage("nabr_sw_notified")) { safeSetStorage("nabr_sw_notified", "1"); showToast(DICT[lang].offlineReady); }
+          }).catch(() => {});
+        } catch {}
+      });
+    }
+
+    attachRuntimeManifest();
     initMediaSession(); applyTheme(false); applyLang(); syncModesUI(); renderHomeAndSearch(); renderLibraryGrid(); playTrack(0, false);
-    registerInlineServiceWorker();
+    initInstallBanner();
+    registerServiceWorker();
     setTimeout(() => {
       const splash = document.getElementById("splash");
       splash.classList.add("hide");
       splash.setAttribute("aria-hidden", "true");
+      showNewTrackAnnouncement();
     }, 3000);
   </script>
 </body>
