@@ -392,7 +392,7 @@
   </style>
 </head>
 <body>
-  <div id="splash">
+  <div id="splash" aria-hidden="false">
     <svg class="splash-svg" viewBox="0 0 170 96" aria-hidden="true">
       <path class="splash-arc" d="M 16 88 A 69 69 0 0 1 154 88" />
     </svg>
@@ -527,7 +527,6 @@
       '<text x="320" y="220" text-anchor="middle" fill="#f3e8d8" font-family="serif" font-size="64" font-weight="700">نَبْر</text>' +
       '</svg>'
     );
-    const FALLBACK_COVER = SVG_FALLBACK_COVER;
 
     const DICT = {
       ar: {
@@ -585,16 +584,25 @@
         .replace(/ة/g, "ه")
         .trim();
     }
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+    function safeSetStorage(key, value) {
+      try { localStorage.setItem(key, value); } catch {}
+    }
+    function safeRemoveStorage(key) {
+      try { localStorage.removeItem(key); } catch {}
+    }
     function migrateStorageKey(newKey, oldKey) {
-      const existing = localStorage.getItem(newKey);
+      const existing = safeGetStorage(newKey);
       if (existing !== null) return existing;
-      const legacy = localStorage.getItem(oldKey);
-      if (legacy !== null) { localStorage.setItem(newKey, legacy); localStorage.removeItem(oldKey); }
+      const legacy = safeGetStorage(oldKey);
+      if (legacy !== null) { safeSetStorage(newKey, legacy); safeRemoveStorage(oldKey); }
       return legacy;
     }
 
     let lang = migrateStorageKey("nabr_lang", "saafa_lang") || "ar";
-    let theme = localStorage.getItem("nabr_theme") || "light";
+    let theme = safeGetStorage("nabr_theme") || "light";
     let favIds;
     try { favIds = JSON.parse(migrateStorageKey("nabr_favs", "saafa_favs") || "null"); } catch { favIds = null; }
     if (!Array.isArray(favIds)) favIds = TRACKS.filter(t => t.defaultFav).map(t => t.id);
@@ -612,6 +620,7 @@
     const moreBtn = document.getElementById("more-btn");
     const moreMenu = document.getElementById("more-menu");
     const menuBackdrop = document.getElementById("menu-backdrop");
+    const sheetEl = document.getElementById("sheet");
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -627,7 +636,7 @@
       document.getElementById("theme-tag").textContent = isDark ? "OBSIDIAN" : "SANDSTONE";
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.setAttribute("content", isDark ? "#120e0b" : "#efe4d2");
-      localStorage.setItem("nabr_theme", theme);
+      safeSetStorage("nabr_theme", theme);
       if (notify) showToast(isDark ? DICT[lang].darkToast : DICT[lang].lightToast);
     }
 
@@ -645,14 +654,14 @@
     function isHeard(id) { return heardIds.includes(id); }
     function toggleFav(id) {
       favIds = isFav(id) ? favIds.filter(x => x !== id) : [...favIds, id];
-      localStorage.setItem("nabr_favs", JSON.stringify(favIds));
+      safeSetStorage("nabr_favs", JSON.stringify(favIds));
       if (libFilter === "fav") renderLibraryGrid();
       updateStatesOnly();
     }
     function markHeard(id) {
       if (!id || isHeard(id)) return;
       heardIds.push(id);
-      localStorage.setItem("nabr_heard", JSON.stringify(heardIds));
+      safeSetStorage("nabr_heard", JSON.stringify(heardIds));
       updateStatesOnly();
     }
     function fmt(s) {
@@ -671,6 +680,13 @@
       } catch {}
     }
 
+    function syncMediaPlaybackState() {
+      if (!("mediaSession" in navigator)) return;
+      try {
+        navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
+      } catch {}
+    }
+
     function updateMediaMetadata(track) {
       if (!("mediaSession" in navigator) || !track) return;
       const artworkSrc = track.cover || track.fallbackCover || SVG_FALLBACK_COVER;
@@ -685,7 +701,7 @@
           });
           lastMetaTrackId = track.id;
         }
-        navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
+        syncMediaPlaybackState();
       } catch {}
     }
 
@@ -699,7 +715,7 @@
       document.getElementById("search-input").placeholder = d.searchPh;
       const splashName = document.getElementById("splash-name");
       if (splashName) splashName.textContent = d.app;
-      localStorage.setItem("nabr_lang", lang);
+      safeSetStorage("nabr_lang", lang);
       document.querySelectorAll(".heard-text").forEach(el => { el.textContent = d.heardBefore; });
     }
 
@@ -809,6 +825,14 @@
       syncModesUI(); updateStatesOnly(); updateMediaMetadata(t);
     }
 
+    function resetProgressUI() {
+      document.getElementById("mini-bar").style.width = "0%";
+      progressBar.value = 0;
+      progressBar.style.setProperty("--pct", "0%");
+      document.getElementById("t-cur").textContent = "00:00";
+      document.getElementById("t-dur").textContent = "00:00";
+    }
+
     function getNextIndex(step = 1) {
       if (TRACKS.length <= 1) return 0;
       if (shuffleMode) { let rnd = Math.floor(Math.random() * TRACKS.length); return rnd === index ? (index + 1) % TRACKS.length : rnd; }
@@ -828,6 +852,7 @@
 
     function playTrack(i, auto = true) {
       index = i; sourceIdx = 0; lastError = "";
+      resetProgressUI();
       const t = TRACKS[index]; audio.src = t.sources[0];
       if (auto) startAudioPlay(t.id);
       syncPlayerUI();
@@ -840,8 +865,8 @@
     }
 
     audio.addEventListener("canplay", () => { lastError = ""; syncPlayerUI(); });
-    audio.addEventListener("play", () => { markHeard(TRACKS[index].id); syncPlayerUI(); });
-    audio.addEventListener("pause", syncPlayerUI);
+    audio.addEventListener("play", () => { markHeard(TRACKS[index].id); syncMediaPlaybackState(); syncPlayerUI(); });
+    audio.addEventListener("pause", () => { syncMediaPlaybackState(); syncPlayerUI(); });
     audio.addEventListener("error", () => {
       const list = TRACKS[index]?.sources || [];
       if (sourceIdx + 1 < list.length) {
@@ -877,15 +902,19 @@
 
     moreBtn.onclick = (e) => { e.stopPropagation(); setMenuOpen(!moreMenu.classList.contains("open")); };
     menuBackdrop.onclick = () => setMenuOpen(false);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenuOpen(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (moreMenu.classList.contains("open")) { setMenuOpen(false); return; }
+      if (sheetEl.classList.contains("open")) sheetEl.classList.remove("open");
+    });
 
     document.getElementById("theme-btn").onclick = () => {
       theme = theme === "dark" ? "light" : "dark";
       applyTheme(true);
     };
 
-    document.getElementById("shuffleBtn").onclick = () => { shuffleMode = !shuffleMode; localStorage.setItem("nabr_shuffle", shuffleMode ? "1" : "0"); syncModesUI(); };
-    document.getElementById("repeatBtn").onclick = () => { repeatMode = (repeatMode + 1) % 3; localStorage.setItem("nabr_repeat", String(repeatMode)); syncModesUI(); };
+    document.getElementById("shuffleBtn").onclick = () => { shuffleMode = !shuffleMode; safeSetStorage("nabr_shuffle", shuffleMode ? "1" : "0"); syncModesUI(); };
+    document.getElementById("repeatBtn").onclick = () => { repeatMode = (repeatMode + 1) % 3; safeSetStorage("nabr_repeat", String(repeatMode)); syncModesUI(); };
     document.getElementById("mini-play").onclick = (e) => { e.stopPropagation(); togglePlay(); };
     document.getElementById("playPauseBtn").onclick = togglePlay;
     document.getElementById("prevBtn").onclick = () => playTrack(getNextIndex(-1), true);
@@ -895,8 +924,8 @@
     document.getElementById("filter-all").onclick = () => { libFilter = "all"; document.getElementById("filter-all").classList.add("active"); document.getElementById("filter-fav").classList.remove("active"); renderLibraryGrid(); updateStatesOnly(); };
     document.getElementById("filter-fav").onclick = () => { libFilter = "fav"; document.getElementById("filter-fav").classList.add("active"); document.getElementById("filter-all").classList.remove("active"); renderLibraryGrid(); updateStatesOnly(); };
 
-    document.getElementById("open-sheet").onclick = () => { syncPlayerUI(); document.getElementById("sheet").classList.add("open"); };
-    document.getElementById("close-sheet").onclick = () => document.getElementById("sheet").classList.remove("open");
+    document.getElementById("open-sheet").onclick = () => { syncPlayerUI(); sheetEl.classList.add("open"); };
+    document.getElementById("close-sheet").onclick = () => sheetEl.classList.remove("open");
 
     document.querySelectorAll(".nav button").forEach(btn => {
       btn.onclick = () => {
@@ -911,7 +940,11 @@
     document.getElementById("lang-btn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); syncPlayerUI(); };
 
     initMediaSession(); applyTheme(false); applyLang(); renderHomeAndSearch(); renderLibraryGrid(); playTrack(0, false);
-    setTimeout(() => document.getElementById("splash").classList.add("hide"), 1350);
+    setTimeout(() => {
+      const splash = document.getElementById("splash");
+      splash.classList.add("hide");
+      splash.setAttribute("aria-hidden", "true");
+    }, 1350);
   </script>
 </body>
 </html>
