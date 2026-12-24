@@ -73,7 +73,7 @@
       color: var(--ink);
       font-family: var(--font);
       overflow: hidden;
-      transition: background-color .22s ease, color .22s ease;
+      transition: background-color .18s ease, color .18s ease;
     }
     body.dark {
       background:
@@ -179,7 +179,7 @@
       background: var(--card-dark); color: #f5eee2; border: 1px solid var(--accent);
       padding: 8px 16px; border-radius: 999px; font-size: .78rem; font-weight: 700;
       z-index: 200; opacity: 0; pointer-events: none;
-      transition: opacity .22s ease, transform .22s ease; white-space: nowrap;
+      transition: opacity .2s ease, transform .2s ease; white-space: nowrap;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -232,7 +232,9 @@
       display: flex; align-items: center; gap: 12px; padding: 10px 12px;
       border-radius: var(--radius); background: var(--surface);
       border: 1px solid var(--ink-line); cursor: pointer;
+      transition: transform .08s ease;
     }
+    .row:active { transform: scale(.99); }
     .row.playing { border-color: var(--accent); background: var(--surface-2); }
     .row-thumb {
       width: 74px; aspect-ratio: 16 / 10; overflow: hidden; flex-shrink: 0;
@@ -261,7 +263,7 @@
       background: linear-gradient(180deg, var(--card-grad-top), var(--surface));
       border: 1px solid var(--ink-line); border-radius: 18px; padding: 8px 8px 10px;
       display: flex; flex-direction: column; gap: 7px; cursor: pointer; min-width: 0;
-      transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease;
+      transition: transform .08s ease;
     }
     .shelf-card:active { transform: scale(.97); }
     .shelf-card.playing {
@@ -374,7 +376,7 @@
       border: 1.5px solid var(--line);
       background: var(--surface-2);
       color: var(--ink);
-      transition: transform .12s ease, border-color .18s ease, background-color .18s ease;
+      transition: transform .08s ease, border-color .14s ease, background-color .14s ease;
     }
     .ctrl-btn.step-box:active { transform: scale(.94); border-color: var(--accent); }
     .ctrl-btn.step-box svg { width: 18px; height: 18px; display: block; }
@@ -513,7 +515,7 @@
         <p id="sheet-artist">الرادود باسم الكربلائي</p>
       </div>
 
-      <audio id="audio" class="audio-hidden" preload="metadata" playsinline aria-hidden="true"></audio>
+      <audio id="audio" class="audio-hidden" preload="auto" playsinline aria-hidden="true"></audio>
 
       <div class="controls">
         <button class="ctrl-btn" id="shuffleBtn" type="button" aria-label="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
@@ -640,7 +642,7 @@
     try { heardIds = JSON.parse(migrateStorageKey("nabr_heard", "saafa_heard") || "[]"); } catch { heardIds = []; }
     if (!Array.isArray(heardIds)) heardIds = [];
 
-    let index = 0, sourceIdx = 0, lastError = "", libFilter = "all", toastTimer = null;
+    let index = 0, prevPlayingIndex = -1, sourceIdx = 0, lastError = "", libFilter = "all", toastTimer = null;
     let shuffleMode = migrateStorageKey("nabr_shuffle", "saafa_shuffle") === "1";
     let repeatMode = Number(migrateStorageKey("nabr_repeat", "saafa_repeat") ?? "0");
     let lastMetaTrackId = null;
@@ -648,10 +650,11 @@
     let playSessionId = 0;
     let lastPosSyncAt = 0;
     let preloadTimer = null;
+    let mediaHeartbeatTimer = null;
 
     const audio = document.getElementById("audio");
     const preloadAudio = document.createElement("audio");
-    preloadAudio.preload = "metadata";
+    preloadAudio.preload = "auto";
     preloadAudio.playsInline = true;
     preloadAudio.hidden = true;
     preloadAudio.className = "audio-hidden";
@@ -683,6 +686,9 @@
     const miniBarEl = document.getElementById("mini-bar");
     const tCurEl = document.getElementById("t-cur");
     const tDurEl = document.getElementById("t-dur");
+    const playPauseIconEl = document.getElementById("playPauseIcon");
+    const miniPlayIconEl = document.getElementById("mini-play-icon");
+    const sheetFavBtn = document.getElementById("sheet-fav");
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -725,18 +731,32 @@
 
     function isFav(id) { return favIds.includes(id); }
     function isHeard(id) { return heardIds.includes(id); }
+
+    function syncFavButtons(id) {
+      const active = isFav(id);
+      document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(btn => btn.classList.toggle("fav", active));
+      if (TRACKS[index]?.id === id) sheetFavBtn.classList.toggle("fav-active", active);
+    }
+
+    function syncHeardBadge(id) {
+      const active = isHeard(id);
+      document.querySelectorAll(`.heard-badge[data-heard="${CSS.escape(id)}"]`).forEach(b => b.classList.toggle("show", active));
+    }
+
     function toggleFav(id) {
       favIds = isFav(id) ? favIds.filter(x => x !== id) : [...favIds, id];
       safeSetStorage("nabr_favs", JSON.stringify(favIds));
       if (libFilter === "fav") renderLibraryGrid();
-      updateStatesOnly();
+      syncFavButtons(id);
     }
+
     function markHeard(id) {
       if (!id || isHeard(id)) return;
       heardIds.push(id);
       safeSetStorage("nabr_heard", JSON.stringify(heardIds));
-      updateStatesOnly();
+      syncHeardBadge(id);
     }
+
     function fmt(s) {
       if (!s || Number.isNaN(s) || !Number.isFinite(s)) return "00:00";
       return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}`;
@@ -749,7 +769,23 @@
         navigator.mediaSession.setActionHandler("pause", () => togglePlay());
         navigator.mediaSession.setActionHandler("previoustrack", () => playTrack(getNextIndex(-1), true));
         navigator.mediaSession.setActionHandler("nexttrack", () => playTrack(getNextIndex(1), true));
-        navigator.mediaSession.setActionHandler("seekto", (d) => { if (typeof d.seekTime === "number" && audio.duration) audio.currentTime = d.seekTime; });
+        navigator.mediaSession.setActionHandler("seekbackward", (d) => {
+          const offset = (d && typeof d.seekOffset === "number") ? d.seekOffset : 10;
+          if (Number.isFinite(audio.currentTime)) audio.currentTime = Math.max(0, audio.currentTime - offset);
+        });
+        navigator.mediaSession.setActionHandler("seekforward", (d) => {
+          const offset = (d && typeof d.seekOffset === "number") ? d.seekOffset : 10;
+          if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, (audio.currentTime || 0) + offset);
+        });
+        navigator.mediaSession.setActionHandler("seekto", (d) => {
+          if (typeof d.seekTime === "number" && Number.isFinite(d.seekTime)) audio.currentTime = d.seekTime;
+        });
+        navigator.mediaSession.setActionHandler("stop", () => {
+          clearPreload();
+          audio.pause();
+          audio.currentTime = 0;
+          syncPlayerUI("paused");
+        });
       } catch {}
     }
 
@@ -779,6 +815,20 @@
       applyMediaPositionState();
     }
 
+    function startMediaHeartbeat() {
+      clearInterval(mediaHeartbeatTimer);
+      mediaHeartbeatTimer = setInterval(() => {
+        if (audio.paused) return;
+        syncMediaPlaybackState("playing");
+        syncMediaPositionState(true);
+      }, 1500);
+    }
+
+    function stopMediaHeartbeat() {
+      clearInterval(mediaHeartbeatTimer);
+      mediaHeartbeatTimer = null;
+    }
+
     function updateMediaMetadata(track) {
       if (!("mediaSession" in navigator) || !track) return;
       const artworkSrc = track.cover || track.fallbackCover || SVG_FALLBACK_COVER;
@@ -787,7 +837,7 @@
           navigator.mediaSession.metadata = new MediaMetadata({
             title: track.title,
             artist: track.artist,
-            album: repeatMode === 2 ? "نَبْر | تكرار المقطع" : repeatMode === 1 ? "نَبْر | تكرار القائمة" : "نَبْر | Nabr",
+            album: "نَبْر",
             artwork: [{ src: artworkSrc, sizes: "512x512", type: "image/jpeg" }]
           });
           lastMetaTrackId = track.id;
@@ -815,17 +865,20 @@
       const d = DICT[lang];
       const realIdx = TRACKS.indexOf(t);
       const row = document.createElement("div");
-      row.className = "row"; row.dataset.idx = realIdx;
+      row.className = "row" + (realIdx === index ? " playing" : "");
+      row.dataset.idx = realIdx;
+      const favClass = isFav(t.id) ? " fav" : "";
+      const heardClass = isHeard(t.id) ? " show" : "";
       row.innerHTML = `
         <div class="row-thumb"><img alt="" loading="lazy" /></div>
         <div class="row-info">
           <div class="row-title-wrap">
             <span class="row-title">${escapeHtml(t.title)}</span>
-            <span class="heard-badge" data-heard="${escapeHtml(t.id)}">${SVG_CHECK}<span class="heard-text">${escapeHtml(d.heardBefore)}</span></span>
+            <span class="heard-badge${heardClass}" data-heard="${escapeHtml(t.id)}">${SVG_CHECK}<span class="heard-text">${escapeHtml(d.heardBefore)}</span></span>
           </div>
           <div class="row-sub">${escapeHtml(t.artist)}</div>
         </div>
-        <button class="icon-btn" data-fav="${escapeHtml(t.id)}" type="button" aria-label="Favorite"><i class="fa-solid fa-star"></i></button>
+        <button class="icon-btn${favClass}" data-fav="${escapeHtml(t.id)}" type="button" aria-label="Favorite"><i class="fa-solid fa-star"></i></button>
       `;
       setImgSourceCached(row.querySelector("img"), t.cover, t.fallbackCover);
       row.onclick = (e) => {
@@ -837,17 +890,24 @@
     }
 
     function renderHome() {
-      const homeEl = document.getElementById("home-list"); homeEl.innerHTML = "";
-      TRACKS.forEach(t => homeEl.appendChild(buildRow(t)));
+      const homeEl = document.getElementById("home-list");
+      const frag = document.createDocumentFragment();
+      TRACKS.forEach(t => frag.appendChild(buildRow(t)));
+      homeEl.replaceChildren(frag);
     }
 
     function renderSearch() {
       const d = DICT[lang];
       const q = normalizeAr(document.getElementById("search-input").value);
-      const searchEl = document.getElementById("search-list"); searchEl.innerHTML = "";
+      const searchEl = document.getElementById("search-list");
       const matches = TRACKS.filter(t => !q || normalizeAr(t.title).includes(q) || normalizeAr(t.artist).includes(q));
-      if (!matches.length) searchEl.innerHTML = `<div class="empty-state">${escapeHtml(d.emptySearch)}</div>`;
-      else matches.forEach(t => searchEl.appendChild(buildRow(t)));
+      if (!matches.length) {
+        searchEl.innerHTML = `<div class="empty-state">${escapeHtml(d.emptySearch)}</div>`;
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      matches.forEach(t => frag.appendChild(buildRow(t)));
+      searchEl.replaceChildren(frag);
     }
 
     function renderHomeAndSearch() {
@@ -857,17 +917,23 @@
 
     function renderLibraryGrid() {
       const d = DICT[lang];
-      const el = document.getElementById("lib-list"); el.innerHTML = "";
+      const el = document.getElementById("lib-list");
       const items = libFilter === "fav" ? TRACKS.filter(t => isFav(t.id)) : TRACKS;
-      if (!items.length) { el.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${escapeHtml(d.emptyLib)}</div>`; return; }
+      if (!items.length) {
+        el.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${escapeHtml(d.emptyLib)}</div>`;
+        return;
+      }
+      const frag = document.createDocumentFragment();
       items.forEach(t => {
         const realIdx = TRACKS.indexOf(t);
         const card = document.createElement("div");
-        card.className = "shelf-card"; card.dataset.idx = realIdx;
+        card.className = "shelf-card" + (realIdx === index ? " playing" : "");
+        card.dataset.idx = realIdx;
+        const favClass = isFav(t.id) ? " fav" : "";
         card.innerHTML = `
           <div class="shelf-cover-wrap">
             <img alt="" loading="lazy" />
-            <button class="shelf-fav" data-fav="${escapeHtml(t.id)}" type="button" aria-label="Favorite"><i class="fa-solid fa-star" style="font-size:10px"></i></button>
+            <button class="shelf-fav${favClass}" data-fav="${escapeHtml(t.id)}" type="button" aria-label="Favorite"><i class="fa-solid fa-star" style="font-size:10px"></i></button>
           </div>
           <div class="shelf-meta">
             <div class="shelf-title">${escapeHtml(t.title)}</div>
@@ -880,16 +946,19 @@
           if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; }
           playTrack(realIdx, true);
         };
-        el.appendChild(card);
+        frag.appendChild(card);
       });
+      el.replaceChildren(frag);
     }
 
-    function updateStatesOnly() {
+    function updatePlayingHighlight() {
+      if (prevPlayingIndex !== -1 && prevPlayingIndex !== index) {
+        document.querySelectorAll(`[data-idx="${prevPlayingIndex}"]`).forEach(el => el.classList.remove("playing"));
+      }
+      document.querySelectorAll(`[data-idx="${index}"]`).forEach(el => el.classList.add("playing"));
+      prevPlayingIndex = index;
       const currentTrack = TRACKS[index];
-      document.querySelectorAll(".row, .shelf-card").forEach(el => el.classList.toggle("playing", Number(el.dataset.idx) === index));
-      document.querySelectorAll("[data-fav]").forEach(btn => btn.classList.toggle("fav", isFav(btn.dataset.fav)));
-      document.querySelectorAll(".heard-badge[data-heard]").forEach(b => b.classList.toggle("show", isHeard(b.dataset.heard)));
-      if (currentTrack) document.getElementById("sheet-fav").classList.toggle("fav-active", isFav(currentTrack.id));
+      if (currentTrack) sheetFavBtn.classList.toggle("fav-active", isFav(currentTrack.id));
     }
 
     function syncModesUI() {
@@ -910,15 +979,16 @@
         document.getElementById("mini-title").textContent = document.getElementById("sheet-title").textContent = t.title;
         document.getElementById("mini-artist").textContent = document.getElementById("sheet-artist").textContent = t.artist;
         lastUiTrackId = t.id;
-        updateMediaMetadata(t);
+        queueMicrotask(() => updateMediaMetadata(t));
       }
       document.getElementById("status-note").textContent = lastError;
 
       const isPlaying = forcePlaybackState ? forcePlaybackState === "playing" : !audio.paused;
       const iconClass = isPlaying ? "fa-solid fa-pause" : "fa-solid fa-play";
-      document.getElementById("playPauseIcon").className = iconClass;
-      document.getElementById("mini-play-icon").className = iconClass;
-      syncModesUI(); updateStatesOnly(); syncMediaPlaybackState(forcePlaybackState);
+      if (playPauseIconEl.className !== iconClass) playPauseIconEl.className = iconClass;
+      if (miniPlayIconEl.className !== iconClass) miniPlayIconEl.className = iconClass;
+      updatePlayingHighlight();
+      syncMediaPlaybackState(forcePlaybackState);
     }
 
     function resetProgressUI(track) {
@@ -963,21 +1033,24 @@
         preloadSourceIdx = 0;
         preloadAudio.src = nextSrc;
         preloadAudio.load();
-      }, 3500);
+      }, 400);
     }
 
     function startAudioPlay(id, sessionId) {
-      audio.play().then(() => {
+      const playPromise = audio.play();
+      if (!playPromise || typeof playPromise.then !== "function") return;
+      playPromise.then(() => {
         if (sessionId !== playSessionId) return;
         lastError = "";
         markHeard(id);
         syncPlayerUI("playing");
         syncMediaPositionState(true);
+        startMediaHeartbeat();
         preloadNextTrack();
       }).catch(() => {
         if (sessionId !== playSessionId) return;
         lastError = !navigator.onLine ? DICT[lang].offlineHint : "";
-        syncPlayerUI();
+        syncPlayerUI("paused");
       });
     }
 
@@ -987,21 +1060,29 @@
       index = i; sourceIdx = 0; lastError = "";
       lastPosSyncAt = 0;
       clearPreload();
-      audio.pause();
+      stopMediaHeartbeat();
       const t = TRACKS[index];
+
+      // Optimistic instant UI update before network/audio work
       resetProgressUI(t);
+      syncPlayerUI(auto ? "playing" : "paused");
+      if (auto) markHeard(t.id);
+
       audio.src = t.sources[0];
       audio.load();
-      syncPlayerUI();
       if (auto) startAudioPlay(t.id, sessionId);
     }
 
     function togglePlay() {
       if (!audio.src) return playTrack(index, true);
-      if (audio.paused) startAudioPlay(TRACKS[index].id, playSessionId);
-      else {
+      if (audio.paused) {
+        syncPlayerUI("playing");
+        startAudioPlay(TRACKS[index].id, playSessionId);
+      } else {
         clearPreload();
+        stopMediaHeartbeat();
         audio.pause();
+        syncPlayerUI("paused");
       }
     }
 
@@ -1020,9 +1101,9 @@
       syncPlayerUI();
     });
     audio.addEventListener("durationchange", syncDurationFromAudio);
-    audio.addEventListener("canplay", () => { lastError = ""; syncDurationFromAudio(); syncPlayerUI(); });
-    audio.addEventListener("play", () => { markHeard(TRACKS[index].id); syncPlayerUI("playing"); syncMediaPositionState(true); preloadNextTrack(); });
-    audio.addEventListener("pause", () => { clearPreload(); syncPlayerUI("paused"); syncMediaPositionState(true); });
+    audio.addEventListener("canplay", () => { lastError = ""; syncDurationFromAudio(); });
+    audio.addEventListener("play", () => { markHeard(TRACKS[index].id); syncPlayerUI("playing"); syncMediaPositionState(true); startMediaHeartbeat(); preloadNextTrack(); });
+    audio.addEventListener("pause", () => { clearPreload(); stopMediaHeartbeat(); syncPlayerUI("paused"); syncMediaPositionState(true); });
     audio.addEventListener("error", () => {
       const sessionId = playSessionId;
       const list = TRACKS[index]?.sources || [];
@@ -1035,9 +1116,11 @@
       }
       lastError = !navigator.onLine ? DICT[lang].offlineHint : "";
       resetProgressUI(TRACKS[index]);
+      stopMediaHeartbeat();
       syncPlayerUI("paused");
     });
     audio.addEventListener("ended", () => {
+      stopMediaHeartbeat();
       if (repeatMode === 2) { audio.currentTime = 0; startAudioPlay(TRACKS[index].id, playSessionId); return; }
       if (repeatMode === 1) { playTrack(getNextIndex(1), true); return; }
       if (!shuffleMode && index === TRACKS.length - 1) return syncPlayerUI("paused");
@@ -1104,10 +1187,10 @@
     document.getElementById("playPauseBtn").onclick = togglePlay;
     document.getElementById("prevBtn").onclick = () => playTrack(getNextIndex(-1), true);
     document.getElementById("nextBtn").onclick = () => playTrack(getNextIndex(1), true);
-    document.getElementById("sheet-fav").onclick = () => toggleFav(TRACKS[index].id);
+    sheetFavBtn.onclick = () => toggleFav(TRACKS[index].id);
 
-    document.getElementById("filter-all").onclick = () => { libFilter = "all"; document.getElementById("filter-all").classList.add("active"); document.getElementById("filter-fav").classList.remove("active"); renderLibraryGrid(); updateStatesOnly(); };
-    document.getElementById("filter-fav").onclick = () => { libFilter = "fav"; document.getElementById("filter-fav").classList.add("active"); document.getElementById("filter-all").classList.remove("active"); renderLibraryGrid(); updateStatesOnly(); };
+    document.getElementById("filter-all").onclick = () => { libFilter = "all"; document.getElementById("filter-all").classList.add("active"); document.getElementById("filter-fav").classList.remove("active"); renderLibraryGrid(); };
+    document.getElementById("filter-fav").onclick = () => { libFilter = "fav"; document.getElementById("filter-fav").classList.add("active"); document.getElementById("filter-all").classList.remove("active"); renderLibraryGrid(); };
 
     document.getElementById("open-sheet").onclick = () => { syncPlayerUI(); sheetEl.classList.add("open"); };
     document.getElementById("close-sheet").onclick = () => sheetEl.classList.remove("open");
@@ -1173,7 +1256,7 @@
       } catch {}
     }
 
-    initMediaSession(); applyTheme(false); applyLang(); renderHomeAndSearch(); renderLibraryGrid(); playTrack(0, false);
+    initMediaSession(); applyTheme(false); applyLang(); syncModesUI(); renderHomeAndSearch(); renderLibraryGrid(); playTrack(0, false);
     registerInlineServiceWorker();
     setTimeout(() => {
       const splash = document.getElementById("splash");
