@@ -368,6 +368,16 @@
       background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; position: relative;
     }
     .ctrl-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .ctrl-btn.step-box {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      transition: transform .12s ease, border-color .18s ease, background-color .18s ease;
+    }
+    .ctrl-btn.step-box:active { transform: scale(.94); border-color: var(--accent); }
+    .ctrl-btn.step-box svg { width: 18px; height: 18px; display: block; }
     .repeat-badge { position: absolute; top: 2px; right: 4px; font-size: .62rem; font-weight: 800; display: none; }
     .ctrl-btn.repeat-one .repeat-badge { display: block; }
     #playPauseBtn {
@@ -507,9 +517,17 @@
 
       <div class="controls">
         <button class="ctrl-btn" id="shuffleBtn" type="button" aria-label="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
-        <button class="ctrl-btn" id="prevBtn" type="button" aria-label="Previous"><i class="fa-solid fa-backward"></i></button>
+        <button class="ctrl-btn step-box" id="prevBtn" type="button" aria-label="Previous" title="السابق">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.7 7.1a1 1 0 0 0-1.6-.8L5.4 11a1.2 1.2 0 0 0 0 2l5.7 4.7a1 1 0 0 0 1.6-.8v-2.4l4.8 4a1 1 0 0 0 1.6-.8V6.8a1 1 0 0 0-1.6-.8l-4.8 4V7.1z"/>
+          </svg>
+        </button>
         <button id="playPauseBtn" type="button" aria-label="Play/Pause"><i class="fa-solid fa-play" id="playPauseIcon"></i></button>
-        <button class="ctrl-btn" id="nextBtn" type="button" aria-label="Next"><i class="fa-solid fa-forward"></i></button>
+        <button class="ctrl-btn step-box" id="nextBtn" type="button" aria-label="Next" title="التالي">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M4.8 6.8v10.4a1 1 0 0 0 1.6.8l4.8-4v2.4a1 1 0 0 0 1.6.8l5.7-4.7a1.2 1.2 0 0 0 0-2L12.8 6.3a1 1 0 0 0-1.6.8v2.4L6.4 6a1 1 0 0 0-1.6.8z"/>
+          </svg>
+        </button>
         <button class="ctrl-btn" id="repeatBtn" type="button" aria-label="Repeat"><i class="fa-solid fa-repeat"></i><span class="repeat-badge">1</span></button>
       </div>
 
@@ -628,6 +646,8 @@
     let lastMetaTrackId = null;
     let lastUiTrackId = null;
     let playSessionId = 0;
+    let lastPosSyncAt = 0;
+    let preloadTimer = null;
 
     const audio = document.getElementById("audio");
     const preloadAudio = document.createElement("audio");
@@ -733,11 +753,30 @@
       } catch {}
     }
 
-    function syncMediaPlaybackState() {
+    function syncMediaPlaybackState(forceState) {
       if (!("mediaSession" in navigator)) return;
       try {
-        navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
+        navigator.mediaSession.playbackState = forceState || (audio.paused ? "paused" : "playing");
       } catch {}
+    }
+
+    function applyMediaPositionState() {
+      if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession && Number.isFinite(audio.duration) && audio.duration > 0) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: audio.duration,
+            playbackRate: audio.playbackRate || 1,
+            position: Math.min(audio.currentTime || 0, audio.duration)
+          });
+        } catch {}
+      }
+    }
+
+    function syncMediaPositionState(force = false) {
+      const now = Date.now();
+      if (!force && now - lastPosSyncAt < 1000) return;
+      lastPosSyncAt = now;
+      applyMediaPositionState();
     }
 
     function updateMediaMetadata(track) {
@@ -754,6 +793,7 @@
           lastMetaTrackId = track.id;
         }
         syncMediaPlaybackState();
+        syncMediaPositionState(true);
       } catch {}
     }
 
@@ -861,7 +901,7 @@
       rp.title = rp.getAttribute("aria-label");
     }
 
-    function syncPlayerUI() {
+    function syncPlayerUI(forcePlaybackState) {
       const t = TRACKS[index]; if (!t) return;
       if (lastUiTrackId !== t.id) {
         ["hero-cover","mini-cover","sheet-cover"].forEach(id => {
@@ -874,10 +914,11 @@
       }
       document.getElementById("status-note").textContent = lastError;
 
-      const iconClass = !audio.paused ? "fa-solid fa-pause" : "fa-solid fa-play";
+      const isPlaying = forcePlaybackState ? forcePlaybackState === "playing" : !audio.paused;
+      const iconClass = isPlaying ? "fa-solid fa-pause" : "fa-solid fa-play";
       document.getElementById("playPauseIcon").className = iconClass;
       document.getElementById("mini-play-icon").className = iconClass;
-      syncModesUI(); updateStatesOnly(); syncMediaPlaybackState();
+      syncModesUI(); updateStatesOnly(); syncMediaPlaybackState(forcePlaybackState);
     }
 
     function resetProgressUI(track) {
@@ -895,6 +936,8 @@
     }
 
     function clearPreload() {
+      clearTimeout(preloadTimer);
+      preloadTimer = null;
       preloadGen += 1;
       preloadTrackIdx = -1;
       preloadSourceIdx = 0;
@@ -903,6 +946,7 @@
     }
 
     function preloadNextTrack() {
+      clearTimeout(preloadTimer);
       if (shuffleMode || TRACKS.length <= 1) {
         clearPreload();
         return;
@@ -912,11 +956,14 @@
       const nextSrc = nextTrack?.sources?.[0];
       if (!nextSrc) return;
       if (preloadTrackIdx === nextIdx && preloadAudio.src === nextSrc) return;
-      preloadGen += 1;
-      preloadTrackIdx = nextIdx;
-      preloadSourceIdx = 0;
-      preloadAudio.src = nextSrc;
-      preloadAudio.load();
+      preloadTimer = setTimeout(() => {
+        if (shuffleMode || audio.paused) return;
+        preloadGen += 1;
+        preloadTrackIdx = nextIdx;
+        preloadSourceIdx = 0;
+        preloadAudio.src = nextSrc;
+        preloadAudio.load();
+      }, 3500);
     }
 
     function startAudioPlay(id, sessionId) {
@@ -924,7 +971,8 @@
         if (sessionId !== playSessionId) return;
         lastError = "";
         markHeard(id);
-        syncPlayerUI();
+        syncPlayerUI("playing");
+        syncMediaPositionState(true);
         preloadNextTrack();
       }).catch(() => {
         if (sessionId !== playSessionId) return;
@@ -937,6 +985,8 @@
       playSessionId += 1;
       const sessionId = playSessionId;
       index = i; sourceIdx = 0; lastError = "";
+      lastPosSyncAt = 0;
+      clearPreload();
       audio.pause();
       const t = TRACKS[index];
       resetProgressUI(t);
@@ -949,13 +999,17 @@
     function togglePlay() {
       if (!audio.src) return playTrack(index, true);
       if (audio.paused) startAudioPlay(TRACKS[index].id, playSessionId);
-      else audio.pause();
+      else {
+        clearPreload();
+        audio.pause();
+      }
     }
 
     function syncDurationFromAudio() {
       const t = TRACKS[index];
       if (audio.duration && Number.isFinite(audio.duration)) {
         tDurEl.textContent = fmt(audio.duration);
+        syncMediaPositionState(true);
       } else if (t?.durationSec) {
         tDurEl.textContent = fmt(t.durationSec);
       }
@@ -967,8 +1021,8 @@
     });
     audio.addEventListener("durationchange", syncDurationFromAudio);
     audio.addEventListener("canplay", () => { lastError = ""; syncDurationFromAudio(); syncPlayerUI(); });
-    audio.addEventListener("play", () => { markHeard(TRACKS[index].id); syncPlayerUI(); preloadNextTrack(); });
-    audio.addEventListener("pause", syncPlayerUI);
+    audio.addEventListener("play", () => { markHeard(TRACKS[index].id); syncPlayerUI("playing"); syncMediaPositionState(true); preloadNextTrack(); });
+    audio.addEventListener("pause", () => { clearPreload(); syncPlayerUI("paused"); syncMediaPositionState(true); });
     audio.addEventListener("error", () => {
       const sessionId = playSessionId;
       const list = TRACKS[index]?.sources || [];
@@ -981,12 +1035,12 @@
       }
       lastError = !navigator.onLine ? DICT[lang].offlineHint : "";
       resetProgressUI(TRACKS[index]);
-      syncPlayerUI();
+      syncPlayerUI("paused");
     });
     audio.addEventListener("ended", () => {
       if (repeatMode === 2) { audio.currentTime = 0; startAudioPlay(TRACKS[index].id, playSessionId); return; }
       if (repeatMode === 1) { playTrack(getNextIndex(1), true); return; }
-      if (!shuffleMode && index === TRACKS.length - 1) return syncPlayerUI();
+      if (!shuffleMode && index === TRACKS.length - 1) return syncPlayerUI("paused");
       playTrack(getNextIndex(1), true);
     });
     audio.addEventListener("timeupdate", () => {
@@ -997,13 +1051,25 @@
       progressBar.value = pct; progressBar.style.setProperty("--pct", pct + "%");
       tCurEl.textContent = fmt(audio.currentTime);
       tDurEl.textContent = fmt(dur);
+      if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession && Number.isFinite(audio.duration) && audio.duration > 0) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: audio.duration,
+            playbackRate: audio.playbackRate || 1,
+            position: Math.min(audio.currentTime || 0, audio.duration)
+          });
+        } catch {}
+      }
     });
 
     progressBar.addEventListener("input", e => {
       const pct = Number(e.target.value);
       progressBar.style.setProperty("--pct", pct + "%");
       const dur = audio.duration && Number.isFinite(audio.duration) ? audio.duration : TRACKS[index]?.durationSec;
-      if (dur && audio.duration) audio.currentTime = (pct / 100) * audio.duration;
+      if (dur && audio.duration) {
+        audio.currentTime = (pct / 100) * audio.duration;
+        syncMediaPositionState(true);
+      }
     });
 
     moreBtn.onclick = (e) => { e.stopPropagation(); setMenuOpen(!moreMenu.classList.contains("open")); };
