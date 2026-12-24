@@ -520,7 +520,14 @@
 
   <script>
     const SVG_CHECK = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
-    const FALLBACK_COVER = "https://img.youtube.com/vi/7wQ4MwAPrBg/hqdefault.jpg";
+    const SVG_FALLBACK_COVER = "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">' +
+      '<rect width="640" height="400" fill="#14100c"/>' +
+      '<path d="M 120 340 A 200 200 0 0 1 520 340" fill="none" stroke="#d97736" stroke-width="6" stroke-linecap="round"/>' +
+      '<text x="320" y="220" text-anchor="middle" fill="#f3e8d8" font-family="serif" font-size="64" font-weight="700">نَبْر</text>' +
+      '</svg>'
+    );
+    const FALLBACK_COVER = SVG_FALLBACK_COVER;
 
     const DICT = {
       ar: {
@@ -531,6 +538,7 @@
         heardBefore: "تم الاستماع من قبل",
         darkToast: "الوضع الداكن", lightToast: "الوضع الفاتح",
         emptySearch: "لا توجد نتائج مطابقة.", emptyLib: "لا توجد قصائد في هذا الفلتر.",
+        playErr: "تعذّر بدء التشغيل؛ اضغط مرة أخرى أو تحقق من الاتصال.",
         loadErr: "تعذّر تشغيل الملف؛ تأكد من رفع الملف الصوتي في المستودع وأن الفرع main عام (Public)."
       },
       en: {
@@ -541,104 +549,41 @@
         heardBefore: "Listened before",
         darkToast: "Dark mode", lightToast: "Light mode",
         emptySearch: "No matching tracks found.", emptyLib: "No tracks in this filter.",
+        playErr: "Playback could not start; tap again or check your connection.",
         loadErr: "Could not play audio; verify the audio file is in the public main branch."
       }
     };
 
+    const REPO_BASE = "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main";
+    const YT_COVER = (id) => `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+    const AUDIO_SOURCES = (slug) => [
+      `${REPO_BASE}/audio/${slug}.m4a`,
+      `${REPO_BASE}/${slug}.m4a`
+    ];
+
     const TRACKS = [
-      {
-        id: "qaroura", title: "قارورة", artist: "الرادود باسم الكربلائي",
-        cover: FALLBACK_COVER, fallbackCover: FALLBACK_COVER,
-        sources: [
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/qaroura.m4a",
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/qaroura.m4a"
-        ],
-        defaultFav: true
-      },
-      {
-        id: "khattar-ijani", title: "خطار إجاني", artist: "الرادود باسم الكربلائي",
-        cover: "https://img.youtube.com/vi/z-2I38vAZ5c/hqdefault.jpg",
-        fallbackCover: "https://img.youtube.com/vi/z-2I38vAZ5c/hqdefault.jpg",
-        sources: [
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/khattar-ijani.m4a",
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/khattar-ijani.m4a"
-        ],
-        defaultFav: false
-      },
-      {
-        id: "athkar-annahu", title: "أذكر أنه", artist: "الرادود باسم الكربلائي",
-        cover: "https://img.youtube.com/vi/lEpjmFom2eA/hqdefault.jpg",
-        fallbackCover: "https://img.youtube.com/vi/lEpjmFom2eA/hqdefault.jpg",
-        sources: [
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/athkar-annahu.m4a",
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/athkar-annahu.m4a"
-        ],
-        defaultFav: false
-      },
-      {
-        id: "ma-hasabt-halkethir", title: "ماحسبت هالكثر", artist: "الرادود باسم الكربلائي",
-        cover: "https://img.youtube.com/vi/tFB5f7MlcIE/hqdefault.jpg",
-        fallbackCover: "https://img.youtube.com/vi/tFB5f7MlcIE/hqdefault.jpg",
-        sources: [
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/ma-hasabt-halkethir.m4a",
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/ma-hasabt-halkethir.m4a"
-        ],
-        defaultFav: false
-      },
-      {
-        id: "law-nawait", title: "لو نويت", artist: "الرادود باسم الكربلائي",
-        cover: "https://img.youtube.com/vi/24k_JMbdjQg/hqdefault.jpg",
-        fallbackCover: "https://img.youtube.com/vi/24k_JMbdjQg/hqdefault.jpg",
-        sources: [
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/law-nawait.m4a",
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/law-nawait.m4a"
-        ],
-        defaultFav: false
-      },
-      {
-        id: "baraat-al-ishq", title: "براءة العشق", artist: "الرادود باسم الكربلائي",
-        cover: "https://img.youtube.com/vi/NpKYOhLUhqQ/hqdefault.jpg",
-        fallbackCover: FALLBACK_COVER,
-        sources: [
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/baraat-al-ishq.m4a",
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/baraat-al-ishq.m4a"
-        ],
-        defaultFav: false
-      },
-      {
-        id: "naseetak", title: "نسيتك", artist: "الرادود باسم الكربلائي",
-        cover: "https://img.youtube.com/vi/UER1iCl3ImM/hqdefault.jpg",
-        fallbackCover: FALLBACK_COVER,
-        sources: [
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/naseetak.m4a",
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/naseetak.m4a"
-        ],
-        defaultFav: false
-      },
-      {
-        id: "jaddah", title: "جدّاه", artist: "الرادود باسم الكربلائي",
-        cover: "https://img.youtube.com/vi/n1B2f9ZwwJU/hqdefault.jpg",
-        fallbackCover: FALLBACK_COVER,
-        sources: [
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/jaddah.m4a",
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/jaddah.m4a"
-        ],
-        defaultFav: false
-      },
-      {
-        id: "kul-shi-rah", title: "كل شي راح", artist: "الرادود باسم الكربلائي",
-        cover: "https://img.youtube.com/vi/1zah-AMTRVE/hqdefault.jpg",
-        fallbackCover: FALLBACK_COVER,
-        sources: [
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/kul-shi-rah.m4a",
-          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/kul-shi-rah.m4a"
-        ],
-        defaultFav: false
-      }
+      { id: "qaroura", title: "قارورة", artist: "الرادود باسم الكربلائي", cover: YT_COVER("7wQ4MwAPrBg"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("qaroura"), defaultFav: true },
+      { id: "khattar-ijani", title: "خطار إجاني", artist: "الرادود باسم الكربلائي", cover: YT_COVER("z-2I38vAZ5c"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("khattar-ijani"), defaultFav: false },
+      { id: "athkar-annahu", title: "أذكر أنه", artist: "الرادود باسم الكربلائي", cover: YT_COVER("lEpjmFom2eA"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("athkar-annahu"), defaultFav: false },
+      { id: "ma-hasabt-halkethir", title: "ماحسبت هالكثر", artist: "الرادود باسم الكربلائي", cover: YT_COVER("tFB5f7MlcIE"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("ma-hasabt-halkethir"), defaultFav: false },
+      { id: "law-nawait", title: "لو نويت", artist: "الرادود باسم الكربلائي", cover: YT_COVER("24k_JMbdjQg"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("law-nawait"), defaultFav: false },
+      { id: "baraat-al-ishq", title: "براءة العشق", artist: "الرادود باسم الكربلائي", cover: YT_COVER("NpKYOhLUhqQ"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("baraat-al-ishq"), defaultFav: false },
+      { id: "naseetak", title: "نسيتك", artist: "الرادود باسم الكربلائي", cover: YT_COVER("UER1iCl3ImM"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("naseetak"), defaultFav: false },
+      { id: "jaddah", title: "جدّاه", artist: "الرادود باسم الكربلائي", cover: YT_COVER("n1B2f9ZwwJU"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("jaddah"), defaultFav: false },
+      { id: "kul-shi-rah", title: "كل شي راح", artist: "الرادود باسم الكربلائي", cover: YT_COVER("1zah-AMTRVE"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("kul-shi-rah"), defaultFav: false }
     ];
 
     function escapeHtml(str) {
       return String(str ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+    function normalizeAr(str) {
+      return String(str ?? "")
+        .toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, "")
+        .replace(/[إأآا]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .trim();
     }
     function migrateStorageKey(newKey, oldKey) {
       const existing = localStorage.getItem(newKey);
@@ -694,7 +639,7 @@
     }
 
     function bindImgFallback(img, fallback) {
-      img.onerror = () => { img.onerror = null; img.src = fallback || FALLBACK_COVER; };
+      img.onerror = () => { img.onerror = null; img.src = fallback || SVG_FALLBACK_COVER; };
     }
     function isFav(id) { return favIds.includes(id); }
     function isHeard(id) { return heardIds.includes(id); }
@@ -728,7 +673,7 @@
 
     function updateMediaMetadata(track) {
       if (!("mediaSession" in navigator) || !track) return;
-      const artworkSrc = track.cover || track.fallbackCover || FALLBACK_COVER;
+      const artworkSrc = track.cover || track.fallbackCover || SVG_FALLBACK_COVER;
       try {
         if (lastMetaTrackId !== track.id) {
           navigator.mediaSession.metadata = null;
@@ -784,16 +729,23 @@
       return row;
     }
 
-    function renderHomeAndSearch() {
-      const d = DICT[lang];
-      const q = document.getElementById("search-input").value.trim().toLowerCase();
+    function renderHome() {
       const homeEl = document.getElementById("home-list"); homeEl.innerHTML = "";
       TRACKS.forEach(t => homeEl.appendChild(buildRow(t)));
+    }
 
+    function renderSearch() {
+      const d = DICT[lang];
+      const q = normalizeAr(document.getElementById("search-input").value);
       const searchEl = document.getElementById("search-list"); searchEl.innerHTML = "";
-      const matches = TRACKS.filter(t => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q));
+      const matches = TRACKS.filter(t => !q || normalizeAr(t.title).includes(q) || normalizeAr(t.artist).includes(q));
       if (!matches.length) searchEl.innerHTML = `<div class="empty-state">${escapeHtml(d.emptySearch)}</div>`;
       else matches.forEach(t => searchEl.appendChild(buildRow(t)));
+    }
+
+    function renderHomeAndSearch() {
+      renderHome();
+      renderSearch();
     }
 
     function renderLibraryGrid() {
@@ -863,16 +815,27 @@
       return (index + step + TRACKS.length) % TRACKS.length;
     }
 
+    function startAudioPlay(id) {
+      audio.play().then(() => {
+        lastError = "";
+        markHeard(id);
+        syncPlayerUI();
+      }).catch(() => {
+        lastError = DICT[lang].playErr;
+        syncPlayerUI();
+      });
+    }
+
     function playTrack(i, auto = true) {
       index = i; sourceIdx = 0; lastError = "";
       const t = TRACKS[index]; audio.src = t.sources[0];
-      if (auto) { markHeard(t.id); audio.play().catch(() => {}); }
+      if (auto) startAudioPlay(t.id);
       syncPlayerUI();
     }
 
     function togglePlay() {
       if (!audio.src) return playTrack(index, true);
-      if (audio.paused) { markHeard(TRACKS[index].id); audio.play().catch(() => {}); }
+      if (audio.paused) startAudioPlay(TRACKS[index].id);
       else audio.pause();
     }
 
@@ -881,11 +844,16 @@
     audio.addEventListener("pause", syncPlayerUI);
     audio.addEventListener("error", () => {
       const list = TRACKS[index]?.sources || [];
-      if (sourceIdx + 1 < list.length) { sourceIdx += 1; audio.src = list[sourceIdx]; audio.play().catch(() => {}); return; }
+      if (sourceIdx + 1 < list.length) {
+        sourceIdx += 1;
+        audio.src = list[sourceIdx];
+        startAudioPlay(TRACKS[index].id);
+        return;
+      }
       lastError = DICT[lang].loadErr; syncPlayerUI();
     });
     audio.addEventListener("ended", () => {
-      if (repeatMode === 2) { audio.currentTime = 0; audio.play().catch(() => {}); return; }
+      if (repeatMode === 2) { audio.currentTime = 0; startAudioPlay(TRACKS[index].id); return; }
       if (!shuffleMode && repeatMode === 0 && index === TRACKS.length - 1) return syncPlayerUI();
       playTrack(getNextIndex(1), true);
     });
@@ -939,7 +907,7 @@
       };
     });
 
-    document.getElementById("search-input").addEventListener("input", renderHomeAndSearch);
+    document.getElementById("search-input").addEventListener("input", renderSearch);
     document.getElementById("lang-btn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); syncPlayerUI(); };
 
     initMediaSession(); applyTheme(false); applyLang(); renderHomeAndSearch(); renderLibraryGrid(); playTrack(0, false);
