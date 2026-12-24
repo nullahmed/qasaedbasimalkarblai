@@ -537,6 +537,11 @@
         nowPlaying: "يُشغّل الآن", searchPh: "ابحث عن قصيدة أو رادود...", langBtn: "EN",
         heardBefore: "تم الاستماع من قبل",
         darkToast: "الوضع الداكن", lightToast: "الوضع الفاتح",
+        repeatOff: "تكرار القائمة: متوقف",
+        repeatAll: "تكرار القائمة: مفعّل",
+        repeatOne: "تكرار المقطع الحالي",
+        offlineReady: "تم تفعيل كاش الأوفلاين",
+        offlineHint: "وضع أوفلاين: المقاطع المخزنة فقط",
         emptySearch: "لا توجد نتائج مطابقة.", emptyLib: "لا توجد قصائد في هذا الفلتر.",
         playErr: "",
         loadErr: ""
@@ -548,6 +553,11 @@
         nowPlaying: "Now Playing", searchPh: "Search track or artist...", langBtn: "عربي",
         heardBefore: "Listened before",
         darkToast: "Dark mode", lightToast: "Light mode",
+        repeatOff: "Playlist repeat: off",
+        repeatAll: "Playlist repeat: all",
+        repeatOne: "Repeat current track",
+        offlineReady: "Offline cache enabled",
+        offlineHint: "Offline mode: cached tracks only",
         emptySearch: "No matching tracks found.", emptyLib: "No tracks in this filter.",
         playErr: "",
         loadErr: ""
@@ -738,7 +748,7 @@
           navigator.mediaSession.metadata = new MediaMetadata({
             title: track.title,
             artist: track.artist,
-            album: "نَبْر | Nabr",
+            album: repeatMode === 2 ? "نَبْر | تكرار المقطع" : repeatMode === 1 ? "نَبْر | تكرار القائمة" : "نَبْر | Nabr",
             artwork: [{ src: artworkSrc, sizes: "512x512", type: "image/jpeg" }]
           });
           lastMetaTrackId = track.id;
@@ -847,6 +857,8 @@
       const rp = document.getElementById("repeatBtn");
       rp.classList.toggle("active", repeatMode > 0);
       rp.classList.toggle("repeat-one", repeatMode === 2);
+      rp.setAttribute("aria-label", repeatMode === 2 ? DICT[lang].repeatOne : repeatMode === 1 ? DICT[lang].repeatAll : DICT[lang].repeatOff);
+      rp.title = rp.getAttribute("aria-label");
     }
 
     function syncPlayerUI() {
@@ -916,7 +928,7 @@
         preloadNextTrack();
       }).catch(() => {
         if (sessionId !== playSessionId) return;
-        lastError = "";
+        lastError = !navigator.onLine ? DICT[lang].offlineHint : "";
         syncPlayerUI();
       });
     }
@@ -967,13 +979,14 @@
         startAudioPlay(TRACKS[index].id, sessionId);
         return;
       }
-      lastError = "";
+      lastError = !navigator.onLine ? DICT[lang].offlineHint : "";
       resetProgressUI(TRACKS[index]);
       syncPlayerUI();
     });
     audio.addEventListener("ended", () => {
       if (repeatMode === 2) { audio.currentTime = 0; startAudioPlay(TRACKS[index].id, playSessionId); return; }
-      if (!shuffleMode && repeatMode === 0 && index === TRACKS.length - 1) return syncPlayerUI();
+      if (repeatMode === 1) { playTrack(getNextIndex(1), true); return; }
+      if (!shuffleMode && index === TRACKS.length - 1) return syncPlayerUI();
       playTrack(getNextIndex(1), true);
     });
     audio.addEventListener("timeupdate", () => {
@@ -1013,7 +1026,14 @@
       if (shuffleMode) clearPreload();
       else preloadNextTrack();
     };
-    document.getElementById("repeatBtn").onclick = () => { repeatMode = (repeatMode + 1) % 3; safeSetStorage("nabr_repeat", String(repeatMode)); syncModesUI(); };
+    document.getElementById("repeatBtn").onclick = () => {
+      repeatMode = (repeatMode + 1) % 3;
+      safeSetStorage("nabr_repeat", String(repeatMode));
+      lastMetaTrackId = null;
+      syncModesUI();
+      updateMediaMetadata(TRACKS[index]);
+      showToast(repeatMode === 2 ? DICT[lang].repeatOne : repeatMode === 1 ? DICT[lang].repeatAll : DICT[lang].repeatOff);
+    };
     document.getElementById("mini-play").onclick = (e) => { e.stopPropagation(); togglePlay(); };
     document.getElementById("playPauseBtn").onclick = togglePlay;
     document.getElementById("prevBtn").onclick = () => playTrack(getNextIndex(-1), true);
@@ -1038,7 +1058,57 @@
     document.getElementById("search-input").addEventListener("input", renderSearch);
     document.getElementById("lang-btn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); lastUiTrackId = null; syncPlayerUI(); };
 
+    function registerInlineServiceWorker() {
+      if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+      const swCode = `
+        const CACHE_NAME = "nabr-cache-v1";
+        self.addEventListener("install", (event) => {
+          event.waitUntil(self.skipWaiting());
+        });
+        self.addEventListener("activate", (event) => {
+          event.waitUntil(
+            caches.keys().then((keys) =>
+              Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+            ).then(() => self.clients.claim())
+          );
+        });
+        self.addEventListener("fetch", (event) => {
+          const req = event.request;
+          if (req.method !== "GET") return;
+          const url = new URL(req.url);
+          const isAudioOrCover =
+            url.hostname === "raw.githubusercontent.com" ||
+            url.hostname === "img.youtube.com" ||
+            url.hostname === "cdnjs.cloudflare.com";
+          if (!isAudioOrCover) return;
+          event.respondWith(
+            caches.match(req).then((cached) => {
+              const networkFetch = fetch(req).then((res) => {
+                if (res && (res.ok || res.type === "opaque")) {
+                  const copy = res.clone();
+                  caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+                }
+                return res;
+              }).catch(() => cached);
+              return cached || networkFetch;
+            })
+          );
+        });
+      `;
+      try {
+        const blob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).then(() => {
+          if (!safeGetStorage("nabr_sw_notified")) {
+            safeSetStorage("nabr_sw_notified", "1");
+            showToast(DICT[lang].offlineReady);
+          }
+        }).catch(() => {});
+      } catch {}
+    }
+
     initMediaSession(); applyTheme(false); applyLang(); renderHomeAndSearch(); renderLibraryGrid(); playTrack(0, false);
+    registerInlineServiceWorker();
     setTimeout(() => {
       const splash = document.getElementById("splash");
       splash.classList.add("hide");
