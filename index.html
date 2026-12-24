@@ -82,7 +82,7 @@
     }
     body[dir="ltr"] { font-family: 'Outfit', 'Cairo', sans-serif; }
 
-    /* Splash: قوس نحاسي رفيع + خط رقعي هادئ */
+    /* Splash */
     #splash {
       position: fixed; inset: 0; z-index: 999;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -149,7 +149,6 @@
 
     .icon-top-btn, .more-btn { width: 34px; height: 34px; padding: 0; border-radius: 12px; }
 
-    /* 3-Dot Dropdown Menu (فارغة بانتظار عناصرِك) */
     .menu-backdrop { position: fixed; inset: 0; z-index: 75; display: none; }
     .menu-backdrop.open { display: block; }
     .dropdown {
@@ -174,7 +173,6 @@
       to { opacity: 1; transform: none; }
     }
 
-    /* Toast */
     .toast {
       position: fixed; top: 66px; left: 50%;
       transform: translateX(-50%) translateY(-10px);
@@ -255,7 +253,6 @@
     }
     .heard-badge.show { display: inline-flex; }
 
-    /* 3-Shelf Library Grid */
     .shelf-grid {
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 11px; align-items: start;
@@ -308,7 +305,6 @@
       border: 1px dashed var(--line); border-radius: var(--radius); font-size: .86rem;
     }
 
-    /* Bottom Dock */
     .dock {
       position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
       width: 100%; max-width: 520px; z-index: 50;
@@ -345,7 +341,6 @@
     }
     .nav button.active { color: var(--accent); }
 
-    /* Full Player Sheet */
     .sheet {
       position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
       width: 100%; max-width: 520px; z-index: 120;
@@ -597,6 +592,46 @@
         sources: [
           "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/law-nawait.m4a",
           "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/law-nawait.m4a"
+        ],
+        defaultFav: false
+      },
+      {
+        id: "baraat-al-ishq", title: "براءة العشق", artist: "الرادود باسم الكربلائي",
+        cover: "https://img.youtube.com/vi/NpKYOhLUhqQ/hqdefault.jpg",
+        fallbackCover: FALLBACK_COVER,
+        sources: [
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/baraat-al-ishq.m4a",
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/baraat-al-ishq.m4a"
+        ],
+        defaultFav: false
+      },
+      {
+        id: "naseetak", title: "نسيتك", artist: "الرادود باسم الكربلائي",
+        cover: "https://img.youtube.com/vi/UER1iCl3ImM/hqdefault.jpg",
+        fallbackCover: FALLBACK_COVER,
+        sources: [
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/naseetak.m4a",
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/naseetak.m4a"
+        ],
+        defaultFav: false
+      },
+      {
+        id: "jaddah", title: "جدّاه", artist: "الرادود باسم الكربلائي",
+        cover: "https://img.youtube.com/vi/n1B2f9ZwwJU/hqdefault.jpg",
+        fallbackCover: FALLBACK_COVER,
+        sources: [
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/jaddah.m4a",
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/jaddah.m4a"
+        ],
+        defaultFav: false
+      },
+      {
+        id: "kul-shi-rah", title: "كل شي راح", artist: "الرادود باسم الكربلائي",
+        cover: "https://img.youtube.com/vi/1zah-AMTRVE/hqdefault.jpg",
+        fallbackCover: FALLBACK_COVER,
+        sources: [
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/audio/kul-shi-rah.m4a",
+          "https://raw.githubusercontent.com/nullahmed/qasaedbasimalkarblai/main/kul-shi-rah.m4a"
         ],
         defaultFav: false
       }
