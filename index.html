@@ -156,6 +156,71 @@
     @keyframes drawArc { to { stroke-dashoffset: 0; } }
     @keyframes wordIn { to { opacity: 1; transform: none; } }
 
+    /* Quote Gate Screen (after splash) */
+    #quote-gate {
+      position: fixed; inset: 0; z-index: 950;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 28px 24px; text-align: center;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(154, 52, 18, 0.16), transparent 58%),
+        linear-gradient(180deg, var(--surface-grad-top), var(--bg));
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity .45s ease, visibility .45s ease, transform .45s ease;
+      transform: translateY(10px);
+    }
+    body.dark #quote-gate {
+      background:
+        radial-gradient(circle at 50% 30%, rgba(217, 119, 54, 0.2), transparent 60%),
+        linear-gradient(180deg, var(--surface), var(--bg));
+    }
+    #quote-gate.show {
+      opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+    }
+    #quote-gate.hide {
+      opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.02);
+    }
+    .quote-card {
+      width: 100%; max-width: 420px;
+      background: linear-gradient(180deg, var(--surface-grad-top), var(--surface));
+      border: 1px solid var(--line);
+      border-radius: 32px 32px 20px 20px;
+      padding: 28px 22px 24px;
+      box-shadow: var(--shadow-app);
+      display: flex; flex-direction: column; align-items: center; gap: 18px;
+    }
+    .quote-text {
+      font-family: 'Amiri', serif;
+      font-size: 1.45rem; line-height: 1.85; font-weight: 700;
+      color: var(--ink);
+    }
+    .quote-trigger {
+      border: 1.5px solid var(--accent);
+      background: var(--accent); color: var(--bg);
+      padding: 10px 28px; border-radius: 999px;
+      font-family: inherit; font-size: 1rem; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      box-shadow: var(--shadow-play);
+      transition: transform .12s ease, opacity .2s ease;
+    }
+    .quote-trigger:active { transform: scale(.96); }
+    .quote-loading {
+      display: none; width: 100%; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .quote-loading.show { display: flex; }
+    .quote-loading-label {
+      font-size: .86rem; font-weight: 700; color: var(--accent);
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .quote-bar-wrap {
+      width: 100%; height: 6px; border-radius: 999px;
+      background: var(--ink-line); overflow: hidden;
+    }
+    .quote-bar-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: var(--accent); transition: width .25s linear;
+    }
+    .quote-timer { font-size: .78rem; color: var(--muted); font-weight: 700; }
+
     /* Layout */
     .shell {
       max-width: 520px; margin: 0 auto; height: 100%;
@@ -426,6 +491,28 @@
     <div class="splash-loader" aria-hidden="true"><span></span></div>
   </div>
 
+  <div id="quote-gate" aria-hidden="true">
+    <div class="quote-card">
+      <p class="quote-text" id="quote-text">
+        "أفضل انتصارات الحياة هو انسحابك من كل شيء مؤذي ومزيف، هم سيجدون من يشبههم وأنت ستجد نفسك".
+      </p>
+      <button class="quote-trigger" id="quote-trigger" type="button">
+        <i class="fa-solid fa-headphones"></i>
+        <span id="quote-trigger-label">استماع</span>
+      </button>
+      <div class="quote-loading" id="quote-loading" aria-live="polite">
+        <div class="quote-loading-label">
+          <i class="fa-solid fa-spinner fa-spin"></i>
+          <span id="quote-loading-text">جارِ التحميل...</span>
+        </div>
+        <div class="quote-bar-wrap">
+          <div class="quote-bar-fill" id="quote-bar-fill"></div>
+        </div>
+        <div class="quote-timer" id="quote-timer">25s</div>
+      </div>
+    </div>
+  </div>
+
   <div class="menu-backdrop" id="menu-backdrop"></div>
   <div class="toast" id="toast"></div>
 
@@ -587,7 +674,10 @@
         installIosDesc: "من Safari اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».",
         showMore: "عرض المزيد",
         showLess: "عرض أقل",
-        mixTracks: "مكس قصائد"
+        mixTracks: "مكس قصائد",
+        quoteText: "\"أفضل انتصارات الحياة هو انسحابك من كل شيء مؤذي ومزيف، هم سيجدون من يشبههم وأنت ستجد نفسك\".",
+        quoteListen: "استماع",
+        quoteLoading: "جارِ التحميل..."
       },
       en: {
         app: "Nabr", featured: "Nabr Picks", featuredSub: "Fixed audio library · Basim Al-Karbalaei",
@@ -603,7 +693,10 @@
         installIosDesc: "In Safari, tap Share then «Add to Home Screen».",
         showMore: "Show more",
         showLess: "Show less",
-        mixTracks: "Mix Tracks"
+        mixTracks: "Mix Tracks",
+        quoteText: "\"Life's best victory is stepping away from everything toxic and fake; they will find their own kind, and you will find yourself.\"",
+        quoteListen: "Listen",
+        quoteLoading: "Loading..."
       }
     };
 
@@ -624,10 +717,7 @@
       { id: "baraat-al-ishq", title: "براءة العشق", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("NpKYOhLUhqQ"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("baraat-al-ishq"), defaultFav: false },
       { id: "naseetak", title: "نسيتك", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("UER1iCl3ImM"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("naseetak"), defaultFav: false },
       { id: "jaddah", title: "جدّاه", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("n1B2f9ZwwJU"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("jaddah"), defaultFav: false },
-      { id: "kul-shi-rah", title: "كل شي راح", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("1zah-AMTRVE"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("kul-shi-rah"), defaultFav: false },
-      { id: "ya-zaman-wein-al-ahbab", title: "يا زمن وين الأحباب", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("KOnzx2KvpVg"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("ya-zaman-wein-al-ahbab"), defaultFav: false, isNew: true },
-      { id: "marrat-sana-w-nus", title: "مرت سنة ونص", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("zEZPgL0LxdA"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("marrat-sana-w-nus"), defaultFav: false, isNew: true },
-      { id: "banat-al-nabi", title: "بنات النبي", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("IdjRzHSW3aY"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("banat-al-nabi"), defaultFav: false, isNew: true }
+      { id: "kul-shi-rah", title: "كل شي راح", artist: "الرادود باسم الكربلائي", durationSec: null, cover: YT_COVER("1zah-AMTRVE"), fallbackCover: SVG_FALLBACK_COVER, sources: AUDIO_SOURCES("kul-shi-rah"), defaultFav: false }
     ];
 
     function escapeHtml(str) { return String(str ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
@@ -751,6 +841,9 @@
       document.getElementById("lang-btn").textContent = d.langBtn;
       document.getElementById("search-input").placeholder = d.searchPh;
       const splashName = document.getElementById("splash-name"); if (splashName) splashName.textContent = d.app;
+      document.getElementById("quote-text").textContent = d.quoteText;
+      document.getElementById("quote-trigger-label").textContent = d.quoteListen;
+      document.getElementById("quote-loading-text").textContent = d.quoteLoading;
       safeSetStorage("nabr_lang", lang);
       document.querySelectorAll(".heard-text").forEach(el => { el.textContent = d.heardBefore; });
       document.querySelectorAll(".new-chip").forEach(el => { el.textContent = d.newBadge; });
@@ -977,6 +1070,78 @@
     document.getElementById("search-input").addEventListener("input", renderSearch);
     document.getElementById("lang-btn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); lastUiTrackId = null; syncPlayerUI(); };
 
+    /* Quote Gate + 25s Ambient Audio */
+    let quoteCtx = null, quoteTimerId = null, quoteStarted = false;
+    function playQuoteAmbient(durationSec = 25) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        quoteCtx = quoteCtx || new AudioCtx();
+        if (quoteCtx.state === "suspended") quoteCtx.resume().catch(() => {});
+        const now = quoteCtx.currentTime;
+        const master = quoteCtx.createGain();
+        master.gain.setValueAtTime(0.001, now);
+        master.gain.exponentialRampToValueAtTime(0.09, now + 2.5);
+        master.gain.setValueAtTime(0.09, now + Math.max(3, durationSec - 3));
+        master.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+        master.connect(quoteCtx.destination);
+
+        [146.83, 220.0, 293.66].forEach((freq, i) => {
+          const osc = quoteCtx.createOscillator();
+          const filter = quoteCtx.createBiquadFilter();
+          osc.type = i === 0 ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(620 - i * 110, now);
+          osc.connect(filter);
+          filter.connect(master);
+          osc.start(now);
+          osc.stop(now + durationSec + 0.1);
+        });
+      } catch {}
+    }
+    function stopQuoteAmbient() {
+      if (quoteCtx) {
+        try { quoteCtx.close(); } catch {}
+        quoteCtx = null;
+      }
+    }
+    function initQuoteGate() {
+      const gate = document.getElementById("quote-gate");
+      const trigger = document.getElementById("quote-trigger");
+      const loading = document.getElementById("quote-loading");
+      const bar = document.getElementById("quote-bar-fill");
+      const timerEl = document.getElementById("quote-timer");
+
+      trigger.onclick = () => {
+        if (quoteStarted) return;
+        quoteStarted = true;
+        trigger.style.display = "none";
+        loading.classList.add("show");
+        const totalSec = 25;
+        const startAt = Date.now();
+        playQuoteAmbient(totalSec);
+
+        const tick = () => {
+          const elapsed = (Date.now() - startAt) / 1000;
+          const remaining = Math.max(0, Math.ceil(totalSec - elapsed));
+          const pct = Math.min(100, (elapsed / totalSec) * 100);
+          bar.style.width = pct + "%";
+          timerEl.textContent = remaining + "s";
+          if (elapsed >= totalSec) {
+            clearInterval(quoteTimerId);
+            stopQuoteAmbient();
+            gate.classList.remove("show");
+            gate.classList.add("hide");
+            gate.setAttribute("aria-hidden", "true");
+            return;
+          }
+          quoteTimerId = setTimeout(tick, 200);
+        };
+        tick();
+      };
+    }
+
     /* PWA Manifest + Install Prompt */
     function attachRuntimeManifest() {
       const iconSvg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="120" fill="#14100c"/><path d="M96 360 A160 160 0 0 1 416 360" fill="none" stroke="#d97736" stroke-width="26" stroke-linecap="round"/><text x="256" y="295" text-anchor="middle" fill="#f3e8d8" font-family="serif" font-size="136" font-weight="700">نَبْر</text></svg>');
@@ -1060,11 +1225,15 @@
     attachRuntimeManifest();
     initMediaSession(); applyTheme(false); applyLang(); syncModesUI(); renderHomeAndSearch(); renderLibraryGrid(); playTrack(0, false);
     initInstallBanner();
+    initQuoteGate();
     registerServiceWorker();
     setTimeout(() => {
       const splash = document.getElementById("splash");
+      const gate = document.getElementById("quote-gate");
       splash.classList.add("hide");
       splash.setAttribute("aria-hidden", "true");
+      gate.classList.add("show");
+      gate.setAttribute("aria-hidden", "false");
     }, 3000);
   </script>
 </body>
